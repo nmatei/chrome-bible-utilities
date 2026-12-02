@@ -123,6 +123,12 @@ function copyToClipboard(text) {
 const referenceSplitterRegExp = /\s*[;,\n]\s*/;
 
 const multiSpaceRegExp = /\s+/g;
+// dashes copied from web pages (‐ ‑ ‒ – — ― −) are not the "-" used in references
+const dashesRegExp = /[‐-―−]/g;
+
+function normalizeDashes(text) {
+  return text.replace(dashesRegExp, "-");
+}
 // used to identify if the reference is having only [verses] only from current book
 const searchVersesNrsRegExp = /^\s*\d+\s*(-\s*\d+)?\s*$/;
 // used to identify if the reference is [chapter + verses] only from current book
@@ -350,6 +356,7 @@ function getLiveTextFrameUrl(text) {
 if (typeof module === "object" && typeof module.exports === "object") {
   module.exports = {
     splitVerses,
+    normalizeDashes,
     improveReference,
     improveBookName,
     findBookText,

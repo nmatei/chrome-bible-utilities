@@ -6,6 +6,7 @@ import {
   improveBookName,
   findBookText,
   splitVerses,
+  normalizeDashes,
   fixSplitedRefereces
 } from "../../views/common/utilities";
 import { getVerseInfo, formatVerseRef } from "../../views/common/bible-mappings";
@@ -198,5 +199,25 @@ describe("Improve add multiple references", () => {
   it("fixSplitedRefereces one book split by semicolon", () => {
     const refs = fixSplitedRefereces(splitVerses("1 John 3:2; 4:12; 15:11"));
     expect(refs).toEqual(["1 John 3:2", "1 John 4:12", "1 John 15:11"]);
+  });
+});
+
+describe("normalizeDashes", () => {
+  it("replaces long dashes copied from web pages with '-'", () => {
+    expect(normalizeDashes("Tit 2:11–12")).toBe("Tit 2:11-12"); // en dash
+    expect(normalizeDashes("Tit 2:11—12")).toBe("Tit 2:11-12"); // em dash
+    expect(normalizeDashes("Tit 2:11−12")).toBe("Tit 2:11-12"); // minus sign
+    expect(normalizeDashes("Tit 2:11–12; Ioan 3:16—18")).toBe("Tit 2:11-12; Ioan 3:16-18");
+  });
+
+  it("keeps regular references unchanged", () => {
+    expect(normalizeDashes("Tit 2:11-12")).toBe("Tit 2:11-12");
+    expect(normalizeDashes("Ioan 3 16")).toBe("Ioan 3 16");
+  });
+
+  it("makes verse ranges readable by the reference parser", () => {
+    expect(searchChapterNrRegExp.test("2:11–12")).toBe(false);
+    expect(searchChapterNrRegExp.test(normalizeDashes("2:11–12"))).toBe(true);
+    expect(getVerseInfo(normalizeDashes("Tit 2:11–12"))).toMatchObject({ chapter: 2, verse: 11, to: 12 });
   });
 });

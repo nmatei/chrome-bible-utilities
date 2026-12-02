@@ -302,7 +302,7 @@ function selectPinned(row) {
 }
 
 function onReferenceSearch(e, preview) {
-  let value = cleanSpaces(e.target.value);
+  let value = cleanSpaces(normalizeDashes(e.target.value));
   value = getSearchShortcuts(value);
   const newVerses = splitVerses(value);
   if (!newVerses.length) {
@@ -389,7 +389,7 @@ function onReferenceSubmit(preview) {
     preview.innerText = "";
   }
   const input = $("#pin-add-verse");
-  let value = cleanSpaces(input.value);
+  let value = cleanSpaces(normalizeDashes(input.value));
   value = getSearchShortcuts(value);
   let newVerses = splitVerses(value).map(v => improveReference(v, booksCache));
   if (!newVerses.length) {

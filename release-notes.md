@@ -9,6 +9,10 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 <a href="https://paypal.me/mateinick" target="_blank"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="26"></a>
 <a href="https://github.com/sponsors/nmatei" target="_blank"><img src="https://img.shields.io/badge/Github_Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="26"></a>
 
+## 2.24.0 (soon)
+
+- [x] 🔤 **References copied from the web** now work in **Add Ref's** (📌): long dashes are replaced with `-` (eg. `Tit 2:11–12` copied from Google becomes `Tit 2:11-12`)
+
 ## 2.23.0 (2026-11-22)
 
 - [x] ⌨️ **Only `Up / Down` arrows navigate verses** now — `Left / Right` are left to bible.com, which uses them to **change the chapter** (Help ❔ and the projector ◀ ▶ buttons updated)
