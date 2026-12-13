@@ -1,0 +1,246 @@
+/* Rich text editor + toolbar (Live Text) - rendered inside the dark .info-fixed-box */
+
+#live-text-box .rich-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 6px 0;
+  /* one row: the toolbar width is the minimum width of the box */
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+#live-text-box .rich-toolbar button,
+#live-text-box .rich-toolbar .toolbar-color-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  margin: 0;
+  padding: 0 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 30px;
+  height: 30px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#live-text-box .rich-toolbar button:hover,
+#live-text-box .rich-toolbar .toolbar-color-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+#live-text-box .rich-toolbar button.active {
+  background: #3d79c2;
+  border-color: #6fa3e0;
+  color: #ffffff;
+}
+
+.key-focus #live-text-box .rich-toolbar button:focus {
+  outline: 2px solid #3d79c2;
+}
+
+#live-text-box .rich-toolbar .tb-clear {
+  gap: 0;
+  font-size: 14px;
+}
+#live-text-box .rich-toolbar .tb-clear s {
+  font-size: 11px;
+  color: #ff6b5e;
+  text-decoration-color: #ff6b5e;
+}
+
+#live-text-box .toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.3);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+
+#live-text-box .toolbar-color-btn {
+  position: relative;
+}
+
+#live-text-box .toolbar-color-btn input[type="color"] {
+  position: absolute;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  top: 100%;
+  left: 0;
+}
+
+#live-text-box .color-swatch {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 3px;
+  border-bottom: 3px solid #e74c3c;
+}
+
+#live-text-box .bg-swatch {
+  border-bottom-color: transparent;
+  background-color: #ffff00;
+  color: #0f1b33;
+  padding: 1px 3px;
+}
+
+#live-text-box .rich-editor {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 100%;
+  height: 9.5em;
+  min-height: 65px;
+  margin: 0;
+  padding: 0.57rem;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: left;
+  color: rgba(0, 0, 0, 0.75);
+  background: #ffffff;
+  outline: none;
+  overflow: auto;
+  resize: both;
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+
+#live-text-box .rich-editor:hover {
+  border-color: #3d79c266;
+}
+#live-text-box .rich-editor:focus {
+  border-color: #3d79c2;
+}
+
+#live-text-box .rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: #ccc;
+  pointer-events: none;
+  display: block;
+}
+
+#live-text-box .rich-editor * {
+  font-family: inherit;
+  line-height: inherit;
+}
+#live-text-box .rich-editor p,
+#live-text-box .rich-editor div {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+#live-text-box .rich-editor h1,
+#live-text-box .rich-editor h2,
+#live-text-box .rich-editor h3,
+#live-text-box .rich-editor h4,
+#live-text-box .rich-editor h5,
+#live-text-box .rich-editor h6 {
+  margin: 0;
+  padding: 0;
+  font-size: 1.1em;
+  font-weight: bold;
+  line-height: 1.5;
+  color: inherit;
+}
+#live-text-box .rich-editor h1 {
+  font-size: 1.3em;
+}
+#live-text-box .rich-editor h2 {
+  font-size: 1.2em;
+}
+#live-text-box .rich-editor ul,
+#live-text-box .rich-editor ol {
+  margin: 0;
+  padding: 0 0 0 1.5em;
+  line-height: inherit;
+}
+#live-text-box .rich-editor ul {
+  list-style-type: disc;
+}
+#live-text-box .rich-editor ol {
+  list-style-type: decimal;
+}
+#live-text-box .rich-editor li {
+  display: list-item;
+  margin: 0;
+  padding: 0;
+}
+#live-text-box .rich-editor li:has(> input[type="checkbox"]) {
+  list-style-type: none;
+  margin-left: -1.2em;
+}
+#live-text-box .rich-editor blockquote {
+  margin: 0 0 0 1.5em !important;
+  padding: 0;
+  border: none;
+  font-style: inherit;
+  color: inherit;
+}
+/* bible.com adds quotes (" ... ") around every blockquote */
+#live-text-box .rich-editor blockquote::before,
+#live-text-box .rich-editor blockquote::after {
+  content: none !important;
+  display: none !important;
+}
+#live-text-box .rich-editor a {
+  text-decoration: underline;
+}
+#live-text-box .rich-editor b,
+#live-text-box .rich-editor strong {
+  font-weight: bold;
+}
+#live-text-box .rich-editor table {
+  border-collapse: collapse;
+}
+#live-text-box .rich-editor td,
+#live-text-box .rich-editor th {
+  border: 1px solid #999;
+  padding: 2px 6px;
+}
+/* bible.com styles inputs as blocks (checkbox on its own line) */
+#live-text-box .rich-editor input[type="checkbox"] {
+  display: inline-block !important;
+  position: static;
+  float: none;
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  width: 1em !important;
+  height: 1em !important;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 0.4em 0 0 !important;
+  padding: 0;
+  vertical-align: -0.12em;
+  cursor: pointer;
+}
+
+/* highlighted text (usually a light background) stays readable in dark theme too */
+#live-text-box .rich-editor [style*="background-color"] {
+  color: #0f1b33;
+}
+
+.dark #live-text-box .rich-editor {
+  background: #646464;
+  color: #f9fafb;
+}

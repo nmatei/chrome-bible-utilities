@@ -31,6 +31,9 @@
         "views/main/actions/help.js",
         "views/main/actions/pin-verses.js",
         "views/main/actions/external-verses.js",
+        "views/projector/external/dompurify.min.js",
+        "views/projector/external/marked.min.js",
+        "views/common/rich-editor/rich-editor.js",
         "views/main/actions.js",
         "views/main/index.js"
       ],
@@ -39,6 +42,7 @@
         "views/common/CustomScrollChrome.css",
         "views/bibles/colors.css",
         "views/main/actions.css",
+        "views/common/rich-editor/rich-editor.css",
         "views/common/common.css",
         "views/common/simplePrompt/simplePrompt.css",
         "views/bibles/bible.com/common-overrides.css"

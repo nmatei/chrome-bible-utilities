@@ -11,6 +11,9 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 ## 2.24.0 (soon)
 
+- [x] ✍️ **Live Text** (💬) has a **rich text editor** now: format the text with the new toolbar or with shortcuts (`CTRL + B` bold, `CTRL + I` italic, `CTRL + U` underline) — text & background **colors**, bullet / numbered **lists**, indent, clear formatting
+  - ☑ **checklists**: use the toolbar button or type `[ ]` / `[x]` + space at the beginning of a line (they can be checked from the projector too)
+  - Markdown syntax is not needed anymore (your saved Markdown text is converted when Live Text opens)
 - [x] 🔤 **References copied from the web** now work in **Add Ref's** (📌): long dashes are replaced with `-` (eg. `Tit 2:11–12` copied from Google becomes `Tit 2:11-12`)
 
 ## 2.23.0 (2026-11-22)

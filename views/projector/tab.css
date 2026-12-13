@@ -134,6 +134,11 @@ li input[type="checkbox"] {
   margin-right: 0.5em;
 }
 
+/* checklist items: the checkbox replaces the bullet */
+li:has(> input[type="checkbox"]) {
+  list-style-type: none;
+}
+
 li input[type="checkbox"]:checked::before {
   content: "✓";
   color: var(--verseColor);

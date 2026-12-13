@@ -607,7 +607,10 @@ async function initEvents() {
     const target = e.target;
     if (e.key === "Tab") {
       document.body.classList.add("key-focus");
-    } else if (!target.matches("input,textarea") || (target.matches("#pin-add-verse") && !target.value)) {
+    } else if (
+      (!target.matches("input,textarea") && !target.isContentEditable) ||
+      (target.matches("#pin-add-verse") && !target.value)
+    ) {
       // - allow navigation using keys when focus is on input but empty
       const consumed = await selectByKeys(e.key);
       if (consumed === false) {

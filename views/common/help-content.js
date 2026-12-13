@@ -43,10 +43,12 @@ function getHelpContent() {
             <strong>Project "live text"</strong> (fast and simple slide)
           </div>
           <ul>
-            <li>input any text to be projected (<a href="https://github.com/markedjs/marked" target="_blank">Markdown</a> format). <a href="https://raw.githubusercontent.com/nmatei/chrome-bible-utilities/master/screens/README.md" target="_blank">Examples</a></li>
+            <li>input any text to be projected and format it with the editor toolbar (bold, italic, colors, lists...)</li>
+            <li>type <strong class="key-code">[ ]</strong> or <strong class="key-code">[x]</strong> + space at the beginning of a line for a checklist</li>
+            <li><strong class="key-code">${isMac ? "⌘" : "CTRL"} + B</strong> / <strong class="key-code">I</strong> / <strong class="key-code">U</strong> for bold / italic / underline</li>
             <li><strong class="key-code">${
               isMac ? "⌘" : "CTRL"
-            } + Enter</strong> to project live text (inside title or textarea)</li>
+            } + Enter</strong> to project live text (inside title or text)</li>
             <li><strong class="key-code">iframe: https://...</strong> (as the only text) to project an external web page (full size). <br/>
                 Use the <em>embed</em> url when available or paste the whole <em>&lt;iframe&gt;</em> embed code</li>
           </ul>

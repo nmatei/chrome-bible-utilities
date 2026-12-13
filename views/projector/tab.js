@@ -107,11 +107,10 @@ function updateText(text, markdown, nonBreakingHyphens = false) {
     replaceHyphensInTextNodes(root);
   }
 
-  if (markdown) {
-    $$('input[type="checkbox"]').forEach(checkbox => {
-      checkbox.disabled = false;
-    });
-  }
+  // Live Text checkboxes (markdown or html) can be checked from projector
+  $$('li input[type="checkbox"]').forEach(checkbox => {
+    checkbox.disabled = false;
+  });
 
   adjustRefFontSize();
   adjustBodySize();

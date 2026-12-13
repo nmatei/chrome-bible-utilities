@@ -32,12 +32,18 @@ async function setPreviousVersion(version) {
 
 async function getLiveText() {
   const storageData = await chrome.storage.sync.get("liveText");
-  return storageData.liveText || { title: "", text: "", live: false };
+  return { title: "", text: "", live: false, html: false, ...storageData.liveText };
 }
 
+/**
+ * @param {string} title
+ * @param {string} text - html (rich text editor content)
+ * @param {boolean} live - real-time updates
+ */
 async function saveLiveText(title, text, live) {
   await chrome.storage.sync.set({
-    liveText: { title, text, live }
+    // html: true - older versions stored Markdown (converted when loaded)
+    liveText: { title, text, live, html: true }
   });
 }
 
@@ -69,8 +75,9 @@ function addLiveTextBox() {
     <div class="form-field form-field-wrapper">
       <input type="text" name="liveTextTitle" id="liveTextTitle" placeholder="Title"/>
     </div>
+    <div id="live-text-toolbar"></div>
     <div class="form-field-wrapper">
-      <textarea name="liveText" id="liveText" cols="30" rows="6" placeholder="Enter Text to be projected (Markdown format)"></textarea>
+      <div id="liveTextRich" class="rich-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Enter Text to be projected"></div>
     </div>
   `;
   document.body.appendChild(form);
@@ -120,32 +127,40 @@ function watchActionsSize(actions) {
 function createLiveTextForm() {
   const liveBoxForm = addLiveTextBox();
   const liveTextTitle = $("#liveTextTitle");
-  const liveText = $("#liveText");
+  const richEditor = $("#liveTextRich");
   const realTimeUpdates = $("#realTimeUpdates");
+  const toolbar = renderRichToolbar($("#live-text-toolbar", liveBoxForm));
+
+  initRichEditor(richEditor, toolbar);
+
+  const getText = () => getRichEditorHtml(richEditor);
+  const save = () => saveLiveText(liveTextTitle.value, getText(), realTimeUpdates.checked);
+  const project = (typing = false) => projectLiveText(liveTextTitle.value, getText(), typing);
 
   // Load saved text and checkbox state when form is created
-  getLiveText().then(({ title, text, live }) => {
+  getLiveText().then(({ title, text, live, html }) => {
     liveTextTitle.value = title;
-    liveText.value = text;
+    // texts saved by older versions are Markdown
+    setRichEditorHtml(richEditor, html ? text : markdownToEditorHtml(text));
     realTimeUpdates.checked = live;
   });
 
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     switch (request.action) {
       case "checkboxUpdate": {
-        const currentText = liveText.value;
-        const updatedText = updateMarkdownCheckbox(currentText, request.checked, request.index);
+        // same order as in projector (tab.js)
+        const checkbox = $$('li input[type="checkbox"]', richEditor)[request.index];
 
-        if (updatedText !== currentText) {
-          liveText.value = updatedText;
+        if (checkbox && checkbox.checked !== request.checked) {
+          checkbox.checked = request.checked;
 
           // If real-time updates are enabled, update the projected text
-          if (realTimeUpdates && realTimeUpdates.checked) {
-            projectLiveText(liveTextTitle.value, updatedText);
+          if (realTimeUpdates.checked) {
+            project();
           }
 
           // Save the updated text
-          saveLiveText(liveTextTitle.value, updatedText, realTimeUpdates.checked);
+          save();
         }
 
         sendResponse({ status: "ok" });
@@ -155,15 +170,15 @@ function createLiveTextForm() {
   });
 
   realTimeUpdates.addEventListener("change", () => {
-    saveLiveText(liveTextTitle.value, liveText.value, realTimeUpdates.checked);
+    save();
     if (realTimeUpdates.checked) {
-      projectLiveText(liveTextTitle.value, liveText.value);
+      project();
     }
   });
   liveBoxForm.addEventListener("submit", e => {
     e.preventDefault();
-    projectLiveText(liveTextTitle.value, liveText.value);
-    saveLiveText(liveTextTitle.value, liveText.value, realTimeUpdates.checked);
+    project();
+    save();
   });
   $('button[data-key="hide"]', liveBoxForm).addEventListener("click", () => {
     projectText("");
@@ -175,78 +190,33 @@ function createLiveTextForm() {
   liveBoxForm.addEventListener("reset", () => {
     projectText("");
   });
-  liveTextTitle.addEventListener(
-    "input",
-    debounce(() => {
-      if (realTimeUpdates.checked) {
-        projectLiveText(liveTextTitle.value, liveText.value, true);
-      }
-      saveLiveText(liveTextTitle.value, liveText.value, realTimeUpdates.checked);
-    }, 200)
-  );
-  liveTextTitle.addEventListener(
-    "keydown",
-    debounce(e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        projectLiveText(liveTextTitle.value, liveText.value);
-      }
-    }, 100)
-  );
-  liveText.addEventListener("input", () => {
-    liveText.setCustomValidity(""); // invalid iframe url message should not block next submit
+  [liveTextTitle, richEditor].forEach(field => {
+    field.addEventListener(
+      "input",
+      debounce(() => {
+        if (realTimeUpdates.checked) {
+          project(true);
+        }
+        save();
+      }, 200)
+    );
+    field.addEventListener(
+      "keydown",
+      debounce(e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          project();
+        }
+      }, 100)
+    );
   });
-  liveText.addEventListener(
-    "input",
-    debounce(() => {
-      if (realTimeUpdates.checked) {
-        projectLiveText(liveTextTitle.value, liveText.value, true);
-      }
-      saveLiveText(liveTextTitle.value, liveText.value, realTimeUpdates.checked);
-    }, 200)
-  );
-  liveText.addEventListener(
-    "keydown",
-    debounce(e => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        projectLiveText(liveTextTitle.value, liveText.value);
-      }
-    }, 100)
-  );
+  richEditor.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      // project only (no new line inside editor)
+      e.preventDefault();
+    }
+  });
 
   return liveBoxForm;
-}
-
-/**
- * Updates markdown text to reflect checkbox state changes
- * @param {string} markdown - Current markdown text
- * @param {boolean} isChecked - Whether checkbox is checked
- * @param {number} index - checkbox index
- * @returns {string} - Updated markdown
- */
-function updateMarkdownCheckbox(markdown, isChecked, index) {
-  const lines = markdown.split("\n");
-  let currentCheckboxIndex = -1;
-
-  for (let i = 0; i < lines.length; i++) {
-    // Skip empty lines
-    if (!lines[i].trim()) continue;
-
-    // Check if this line contains a checkbox
-    if (lines[i].match(/^\s*-\s*\[[x ]\]/i)) {
-      // Count this checkbox
-      currentCheckboxIndex++;
-
-      // If this is the checkbox we're looking for
-      if (currentCheckboxIndex === index) {
-        // Update the checkbox state
-        lines[i] = lines[i].replace(/^(\s*-\s*\[)[x ](\]\s*)/i, `$1${isChecked ? "x" : " "}$2`);
-        return lines.join("\n");
-      }
-    }
-  }
-
-  // If we didn't find the checkbox, return the original markdown
-  return markdown;
 }
 
 function actionsClick(target) {
@@ -268,8 +238,7 @@ function actionsClick(target) {
         } else {
           btn.classList.add("active");
           getProjectTab().then(() => {
-            const liveText = $("#liveText");
-            liveText.focus();
+            $("#liveTextRich").focus();
           });
         }
         break;
@@ -478,27 +447,24 @@ function showBoxBy(el, target) {
 
 /**
  * @param {string} title
- * @param {string} text
+ * @param {string} html - rich text editor content
  * @param {boolean} typing - true when called while typing (real-time updates):
  *   iframe urls are projected only on submit / Ctrl+Enter to avoid loading partial urls
  */
-function projectLiveText(title, text, typing = false) {
-  const liveText = $("#liveText");
-  liveText?.setCustomValidity("");
-  const frameUrl = getLiveTextFrameUrl(text);
+function projectLiveText(title, html, typing = false) {
+  // "iframe: <url>" (or <iframe> embed code) typed as the only text
+  const frameUrl = getLiveTextFrameUrl(getRichPlainText(html));
   if (frameUrl) {
     if (typing) {
       return;
     }
     if (!getSafeFrameUrl(frameUrl)) {
-      liveText?.setCustomValidity("Only https:// urls are allowed (eg. iframe: https://example.com)");
-      liveText?.reportValidity();
+      simpleAlert("Only https:// urls are allowed (eg. iframe: https://example.com)");
       return;
     }
     projectFrame(frameUrl);
     return;
   }
-  title = title ? `# ${title}\n` : "";
-  const display = title || text;
-  projectText(display ? title + text : "", true);
+  title = title ? `<h1>${escapeRichHtml(title)}</h1>` : "";
+  projectText(title + html);
 }

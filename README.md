@@ -190,7 +190,6 @@ If you want to try the latest versions before they are released, or to change co
 
 - [ ] Multi slides to project content (same as live text but with multiple slides)
   - [ ] Add/Edit/Remove slides
-- [ ] shortcuts for bold / italic - inside live text
 - [ ] 🔳 Generate a **QR code on the main projector screen** from live text (eg. project a link or verse reference as a scannable QR)
 - [ ] Check if verses are not in sync
   - [x] Available Language mappings and version
