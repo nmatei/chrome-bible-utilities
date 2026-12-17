@@ -241,6 +241,8 @@
 }
 
 .dark #live-text-box .rich-editor {
-  background: #646464;
+  background: #1a1a1a;
   color: #f9fafb;
+  caret-color: #f9fafb;
+  border: 1px solid #555555;
 }

@@ -1,6 +1,6 @@
 {
   "name": "project-verses",
-  "version": "2.24.0",
+  "version": "2.25.0",
   "description": "Project selected Bible verses",
   "main": "index.js",
   "scripts": {
@@ -47,7 +47,9 @@
     "setupFiles": [
       "<rootDir>/test/setup/structured-clone.js",
       "<rootDir>/views/common/utilities.js",
-      "<rootDir>/views/common/bible-mappings.js"
+      "<rootDir>/views/common/bible-mappings.js",
+      "<rootDir>/views/common/bible-books.js",
+      "<rootDir>/views/common/verse-list-parser.js"
     ]
   },
   "dependencies": {

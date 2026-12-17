@@ -1,6 +1,6 @@
 {
   "name": "Project verses from bible.com",
-  "version": "2.24.0",
+  "version": "2.25.0",
   "description": "Project selected Bible verses (works for parallel as well) from YouVersion bible.com",
   "manifest_version": 3,
   "author": "Matei Nicolae",
@@ -18,9 +18,12 @@
       "js": [
         "views/icons/icons.js",
         "views/common/utilities.js",
+        "views/common/appearance.js",
         "views/common/tooltip/tooltip.js",
         "views/common/latinizeText.js",
         "views/common/bible-mappings.js",
+        "views/common/bible-books.js",
+        "views/common/verse-list-parser.js",
         "views/common/cache-verses.js",
         "views/common/simplePrompt/simplePrompt.js",
         "views/common/help-content.js",

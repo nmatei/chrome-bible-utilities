@@ -241,6 +241,10 @@ function createPinVersesBox() {
   $("#pin-add-verse", form).addEventListener("keydown", onReferenceKeydown);
   $('button[data-key="edit"]', form).addEventListener("click", onReferenceEdit);
   $('button[data-key="save"]', form).addEventListener("click", onReferenceSave);
+  $('button[data-key="clean"]', form).addEventListener("click", onReferenceClean);
+  $("#pinned-verses-editor", form).addEventListener("input", () => {
+    delete $("#pinned-verses-editor").dataset.cleaned;
+  });
 
   initShiftKeyEvents();
 
@@ -277,7 +281,7 @@ function onReferenceClick(target, e) {
     case "open": {
       const multiSelect = e.ctrlKey || e.metaKey || e.shiftKey; // metaKey for MacOs
       openPinReference(target).then(async ({ match }) => {
-        if (multiSelect && match && match.to) {
+        if (multiSelect && match && match.to && !(match.numbers && match.numbers.length)) {
           await doSelectVerses(match.to, false, false, false, true);
         }
         if (e.altKey) {
@@ -391,12 +395,17 @@ function onReferenceSubmit(preview) {
   const input = $("#pin-add-verse");
   let value = cleanSpaces(normalizeDashes(input.value));
   value = getSearchShortcuts(value);
-  let newVerses = splitVerses(value).map(v => improveReference(v, booksCache));
-  if (!newVerses.length) {
+  if (!value) {
     return;
   }
-  newVerses = fixSplitedRefereces(newVerses);
-  const newPins = newVerses.map(t => makePinItem(t, booksCacheObj));
+  const parsed = parseVerseList(value, booksCacheObj);
+  const newPins = parsed.items.filter(item => item.status === "ok" && item.key).map(item => ({
+    text: item.text,
+    key: item.key
+  }));
+  if (!newPins.length) {
+    return;
+  }
   const editor = $("#pinned-verses-editor");
   if (editor.style.display !== "none") {
     pinnedVerses = splitVerses(editor.value).map(t => makePinItem(t, booksCacheObj));
@@ -433,8 +442,7 @@ async function onReferenceKeydown(e) {
     if (focused) {
       const { match } = await openPinReference(focused);
       // check e.shiftKey in case isShiftKeyPressed is false set (eg. keyup before pin opened)
-      if ((isShiftKeyPressed || e.shiftKey) && match && match.to) {
-        // multiSelect
+      if ((isShiftKeyPressed || e.shiftKey) && match && match.to && !(match.numbers && match.numbers.length)) {
         await doSelectVerses(match.to, false, false, false, true);
       }
 
@@ -456,17 +464,77 @@ function onReferenceEdit(e) {
   editor.style.display = "block";
   e.target.closest(".action-btn").classList.add("hidden-action");
   $('#verses-text-box button[data-key="save"]').classList.remove("hidden-action");
+  $('#verses-text-box button[data-key="clean"]').classList.remove("hidden-action");
+  delete editor.dataset.cleaned;
+  showPinCleanNote("");
 }
 
-function onReferenceSave(e) {
+function pinsFromVerseItems(items) {
+  return items.map(item => {
+    if (item.key && item.status === "ok") {
+      return { text: item.text, key: item.key };
+    }
+    return makePinItem(item.text, booksCacheObj);
+  });
+}
+
+function showPinCleanNote(text) {
+  const note = $("#pin-clean-note");
+  if (note) {
+    note.textContent = text || "";
+  }
+}
+
+async function withPinCleanBusy(fn) {
+  const buttons = $$('#verses-text-box button[data-key="clean"], #verses-text-box button[data-key="save"]');
+  buttons.forEach(b => {
+    b.disabled = true;
+  });
+  try {
+    return await fn();
+  } finally {
+    buttons.forEach(b => {
+      b.disabled = false;
+    });
+  }
+}
+
+function rewriteEditorWithParser() {
   const editor = $("#pinned-verses-editor");
+  const parsed = parseVerseList(editor.value, booksCacheObj);
+  editor.value = parsed.cleanText;
+  showPinCleanNote(summarizeVerseList(parsed));
+  return parsed;
+}
+
+async function onReferenceClean() {
+  await withPinCleanBusy(async () => {
+    const parsed = rewriteEditorWithParser();
+    $("#pinned-verses-editor").dataset.cleaned = "1";
+    showPinCleanNote(summarizeVerseList(parsed));
+  });
+}
+
+function finishPinSave(editor, e) {
+  const parsed = parseVerseList(editor.value, booksCacheObj);
+  pinnedVerses = pinsFromVerseItems(parsed.items);
   editor.style.display = "none";
   $("#pinned-verses-list").style.display = "table";
-  pinnedVerses = splitVerses(editor.value).map(t => makePinItem(t, booksCacheObj));
   updatePinnedRows(pinnedVerses);
   setPinnedVerses(pinnedVerses);
   e.target.closest(".action-btn").classList.add("hidden-action");
+  $('#verses-text-box button[data-key="clean"]').classList.add("hidden-action");
   $('#verses-text-box button[data-key="edit"]').classList.remove("hidden-action");
+  delete editor.dataset.cleaned;
+  showPinCleanNote("");
+}
+
+async function onReferenceSave(e) {
+  const editor = $("#pinned-verses-editor");
+  await withPinCleanBusy(async () => {
+    rewriteEditorWithParser();
+    finishPinSave(editor, e);
+  });
 }
 
 function getAllVersesContent(numbers, view = primaryViewSelector) {
@@ -731,6 +799,9 @@ async function copyByOpeningReferences(targets, view, maskWrapper) {
 
 async function openPinReference(target, project = true) {
   const match = getVerseInfo(target.innerText);
+  if (match && typeof pinVerseNumbers === "function") {
+    match.numbers = pinVerseNumbers(target.innerText, 4);
+  }
   const icon = target.closest("tr").querySelector('a[data-key="remove"]');
   return openReference(match, project, icon);
 }
@@ -855,6 +926,9 @@ function addVersesBox(arrowCLs = "arrow-up") {
       <button type="button" class="action-btn hidden-action" data-key="save" title="Save">
         ${icons.save}
       </button>
+      <button type="button" class="action-btn hidden-action" data-key="clean" title="Clean pasted references (commas, new lines, Roman numerals, typos)">
+        ${icons.clean}
+      </button>
       <span class="fill"></span>
       <button type="submit" class="action-btn" data-key="add" title="Add new Verse [ Enter ] (second [ Enter ] to project)">
         ${icons.add}
@@ -862,6 +936,7 @@ function addVersesBox(arrowCLs = "arrow-up") {
     </div>
     <div class="info-text-content-wrapper">
       <textarea id="pinned-verses-editor" cols="14" rows="6" style="display: none"></textarea>
+      <p id="pin-clean-note"></p>
       <table id="pinned-verses-list">
        <colgroup>
           <col style="width: 25px" />

@@ -109,10 +109,10 @@ async function openChapter(book, chapter) {
   try {
     // the picker opens on the book list; when it is already open (eg. a previous attempt
     //   left it that way) reuse it instead of toggling it closed
-    let bookEl = findBookEl(book);
+    let bookEl = findBookEl(bookText || book);
     if (!bookEl) {
       dropDownArrow.click();
-      bookEl = await waitBook(book);
+      bookEl = await waitBook(bookText || book);
     }
     if (!bookEl) {
       return "";

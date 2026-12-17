@@ -59,6 +59,7 @@ or in **2 different languages**.
   - [x] `ALT + Click` on Reference - force project (on top)
   - [x] `CTRL + Click` project all verses from pin (Mat 6:7-13)
   - [x] 📝 **Edit All** to Copy/Paste/Edit multiple references
+  - [x] **Clean** a pasted list (commas, new lines, Roman numerals) into standard abbreviations; unmatched lines stay as typed
   - [x] ➕ will pin current Reference if search input is empty
   - [x] 'Search pin': `16`, `2-4`, `2:4`, `2 4`, `+Enter` - pin current chapter or verses
   - [x] ↕ **drag & drop** to reorder verses

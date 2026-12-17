@@ -20,7 +20,7 @@ Project Scripture from bible.com directly to your screen or projector with just 
 
 • 🔤 One-Click Verse Projection - Click any verse number on bible.com to instantly display it
 • 💬 Live Text Projection - Project custom messages, announcements, or lyrics with Markdown support
-• 📌 Pin Your Favorites - Save and quickly access frequently used verses and references
+• 📌 Pin Your Favorites - Save and quickly access frequently used verses and references; paste a messy list and Clean it into pin-ready refs
 • 🌍 Parallel Bible Support - Display multiple translations or languages at once
 • 🎨 Fully Customizable - Control fonts, colors, backgrounds, and layouts to match your church style
 • ⌨️ Smart Keyboard Navigation - Navigate verses, multi-select, and control display with intuitive shortcuts
