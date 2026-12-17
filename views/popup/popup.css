@@ -303,6 +303,49 @@ details.collapsible[open] > summary .chevron {
   background: var(--panel-3);
 }
 
+/* Appearance: System / Light / Dark (forces bible.com html.dark) */
+.appearance-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.appearance-seg {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.appearance-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  background: var(--panel);
+  color: var(--muted);
+  border: none;
+  border-left: 1px solid var(--border);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.appearance-btn:first-child {
+  border-left: none;
+}
+
+.appearance-btn:hover {
+  background: var(--panel-2);
+}
+
+.appearance-btn.active {
+  background: #171b1c;
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
 /* Help */
 details#help summary .app-version {
   font-size: 11px;

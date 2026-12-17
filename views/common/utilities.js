@@ -116,6 +116,39 @@ function fillNumbers(from, to) {
   return numbers;
 }
 
+function verseNumberSpan(verseNr) {
+  const raw = String(verseNr || "").trim();
+  if (!raw) {
+    return null;
+  }
+  if (typeof parseGroupedVerseLabel === "function") {
+    const group = parseGroupedVerseLabel(raw);
+    if (group) {
+      return { start: group.from, end: group.to };
+    }
+  }
+  const m = raw.match(/^(\d+)(?:\s*-\s*(\d+))?/);
+  if (!m) {
+    return null;
+  }
+  const start = parseInt(m[1], 10);
+  const end = m[2] ? parseInt(m[2], 10) : start;
+  return { start, end };
+}
+
+function verseDisplayBreaks(versesInfo) {
+  const lastEnd = { false: null, true: null };
+  return (versesInfo || []).map(v => {
+    const span = verseNumberSpan(v && v.verseNr);
+    const stream = !!(v && v.parallel);
+    const gap = !!(span && lastEnd[stream] != null && span.start > lastEnd[stream] + 1);
+    if (span) {
+      lastEnd[stream] = span.end;
+    }
+    return gap;
+  });
+}
+
 function copyToClipboard(text) {
   navigator.clipboard.writeText(text);
 }
@@ -145,15 +178,54 @@ function splitVerses(verses) {
     .filter(v => v);
 }
 
+function bookQueryText(book) {
+  return latinizeText(String(book || "").toLowerCase()).trim();
+}
+
+function bookQueryReady(query) {
+  return query.replace(/\s/g, "").length >= 2;
+}
+
+// Prefix match first, then substring. No match until two characters are typed.
+function findMatchingBook(query, items, getName) {
+  const q = bookQueryText(query);
+  if (!items || !items.length || !bookQueryReady(q)) {
+    return undefined;
+  }
+  const prefix = items.find(item => {
+    const name = latinizeText(String(getName(item) || "").toLowerCase());
+    return name.startsWith(q);
+  });
+  if (prefix) {
+    return prefix;
+  }
+  return items.find(item => {
+    const name = latinizeText(String(getName(item) || "").toLowerCase());
+    return name.includes(q);
+  });
+}
+
 function findBookText(book, booksCache) {
-  book = latinizeText(book.toLowerCase());
-  return booksCache.find(e => latinizeText(e.toLowerCase()).includes(book));
+  if (typeof booksCacheObj !== "undefined" && booksCacheObj && booksCacheObj.length) {
+    const found = findBook(book, booksCacheObj);
+    if (found && found.name) {
+      return found.name;
+    }
+  }
+  return findMatchingBook(book, booksCache, e => e);
 }
 
 // Resolve a localized/partial book name to its entry in the books cache.
 function findBook(book, booksCacheObj) {
-  book = latinizeText(book.toLowerCase());
-  return booksCacheObj.find(e => e.name && latinizeText(e.name.toLowerCase()).includes(book));
+  const found = findMatchingBook(book, booksCacheObj, e => e && e.name);
+  if (found) {
+    return found;
+  }
+  if (!bookQueryReady(bookQueryText(book))) {
+    return undefined;
+  }
+  const key = typeof resolveBookKeyFromMap === "function" ? resolveBookKeyFromMap(book) : undefined;
+  return key && booksCacheObj ? booksCacheObj.find(e => e.key === key) : undefined;
 }
 
 // Resolve a localized/partial book name to its USFM url key (e.g. "ioan" -> "JHN").
@@ -362,6 +434,7 @@ if (typeof module === "object" && typeof module.exports === "object") {
     findBookText,
     findBook,
     findBookKey,
+    findMatchingBook,
     limitChapter,
     makePinItem,
     displayPinText,
@@ -371,6 +444,8 @@ if (typeof module === "object" && typeof module.exports === "object") {
     searchVersesNrsRegExp,
     searchChapterNrRegExp,
     getSafeFrameUrl,
-    getLiveTextFrameUrl
+    getLiveTextFrameUrl,
+    verseNumberSpan,
+    verseDisplayBreaks
   };
 }

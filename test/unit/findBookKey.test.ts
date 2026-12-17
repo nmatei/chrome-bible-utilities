@@ -39,4 +39,31 @@ describe("findBookKey", () => {
   it("returns undefined when no book matches", () => {
     expect(findBookKey("xyz", booksCacheObj)).toBeUndefined();
   });
+
+  it("resolves standard English abbreviations through the book map", () => {
+    expect(findBookKey("Jn", booksCacheObj)).toBe("JHN");
+    expect(findBookKey("1 Cor", booksCacheObj)).toBe("1CO");
+    expect(findBookKey("Matt", booksCacheObj)).toBe("MAT");
+    expect(findBookKey("Eph", booksCacheObj)).toBe("EPH");
+  });
+
+  it("prefers a prefix match over a later substring (Eph vs Zephaniah)", () => {
+    const en = [
+      { key: "ZEP", name: "Zephaniah", chapters: 3 },
+      { key: "EPH", name: "Ephesians", chapters: 6 }
+    ];
+    expect(findBookKey("Eph", en)).toBe("EPH");
+    expect(findBookKey("eph", en)).toBe("EPH");
+    expect(findBookKey("Ep", en)).toBe("EPH");
+    expect(findBookKey("Zeph", en)).toBe("ZEP");
+  });
+
+  it("does not match until two characters are typed", () => {
+    const en = [
+      { key: "ZEP", name: "Zephaniah", chapters: 3 },
+      { key: "EPH", name: "Ephesians", chapters: 6 }
+    ];
+    expect(findBookKey("E", en)).toBeUndefined();
+    expect(findBookKey("Z", en)).toBeUndefined();
+  });
 });

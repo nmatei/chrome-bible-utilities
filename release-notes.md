@@ -11,6 +11,13 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 ## 2.24.0 (soon)
 
+- [x] 📌 **Edit All** (📌) can **clean a pasted verse list** before you save it: commas, new lines, Roman numerals (`I Corinthians`), and ranges become one pin-ready **standard abbreviation** per line (`Jn 3:16`, `Eph 4:4`, `1 Cor 13:4-7`). Unmatched lines stay as typed
+- [x] 🔤 **Add Ref's** Enter writes that same standard abbreviation (`Ep 4:4` → `Eph 4:4`). If the book does not match, the pin is not added
+- [x] 🎯 **Click a pin** to **project up to four verses** from a same-chapter range or list (`Jn 3:4-6`, `Jn 3:4,5,6`, `Jn 3:4,6`). Longer ranges use the first four. A later chapter or book after `;` stays its own pin
+- [x] 🐛 **Add Ref's** preview matches a book from the **start of its name** first (`Eph` → Ephesians), and only after two characters — so `Eph` is no longer mapped to Zephaniah
+- [x] 🖥️ Projected **non-adjacent verses** start on a **new line** (`Jn 1:2,4,6`); **adjacent** verses stay as one paragraph (`Jn 1:2,3,4`)
+- [x] 🌙 **Edit All** (and other panel text fields) in **dark mode** use a **near-black field** with **off-white text**, so the list is readable before you save
+- [x] 🌙 Toolbar popup **Appearance**: **System / Light / Dark** (System follows bible.com). Light or Dark force the bible.com page so you can test the pin editor without changing the computer theme
 - [x] ✍️ **Live Text** (💬) has a **rich text editor** now: format the text with the new toolbar or with shortcuts (`CTRL + B` bold, `CTRL + I` italic, `CTRL + U` underline) — text & background **colors**, bullet / numbered **lists**, indent, clear formatting
   - ☑ **checklists**: use the toolbar button or type `[ ]` / `[x]` + space at the beginning of a line (they can be checked from the projector too)
   - Markdown syntax is not needed anymore (your saved Markdown text is converted when Live Text opens)

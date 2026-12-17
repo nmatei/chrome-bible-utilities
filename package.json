@@ -47,7 +47,9 @@
     "setupFiles": [
       "<rootDir>/test/setup/structured-clone.js",
       "<rootDir>/views/common/utilities.js",
-      "<rootDir>/views/common/bible-mappings.js"
+      "<rootDir>/views/common/bible-mappings.js",
+      "<rootDir>/views/common/bible-books.js",
+      "<rootDir>/views/common/verse-list-parser.js"
     ]
   },
   "dependencies": {

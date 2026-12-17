@@ -335,6 +335,16 @@ h2 .key-code {
   color: #000000;
   border-radius: 2px;
 }
+#pin-clean-note {
+  margin: 4px 0 0;
+  padding: 0 2px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #fbbf24;
+}
+#pin-clean-note:empty {
+  display: none;
+}
 #verses-text-box a {
   color: #cccccc;
   transition: 0.2s;
@@ -762,8 +772,13 @@ strong.abp-badge:after {
 .dark #live-text-box input[type="text"],
 .dark #live-text-box textarea,
 .dark #verses-text-box textarea {
-  background: #646464;
+  background: #1a1a1a;
   color: #f9fafb;
+  caret-color: #f9fafb;
+  border: 1px solid #555555;
+}
+.dark #pin-clean-note {
+  color: #fcd34d;
 }
 
 .dark #search #primary {

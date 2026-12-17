@@ -72,12 +72,16 @@ function getHelpContent() {
               in <strong class="key-code example-search">Add Ref's ${icons.lightSearch}</strong> input
             </li>
             <li><strong class="key-code">Enter + Enter</strong> to project added reference to List/Pin</li>
-            <li><strong class="key-code">Shift + Enter</strong> to add and project full reference (Mat 6:7-13)</li>
-            <li><strong class="key-code">${isMac ? "⌘" : "CTRL"} + Click</strong> project all verses from pin (Mat 6:7-13)</li>
+            <li><strong class="key-code">Shift + Enter</strong> to add and project up to four verses from a same-chapter range or list (Jn 3:4-6, Jn 3:4,6)</li>
+            <li><strong class="key-code">${isMac ? "⌘" : "CTRL"} + Click</strong> project up to four verses from a pin (Jn 3:4-6)</li>
             <li><strong class="key-code">ALT + Click</strong> on Reference - force project (on top)</li>
             <li>
               <strong class="key-code example-btn">${icons.edit}</strong>
               <strong>Edit All</strong> to Copy/Paste/Edit multiple References
+            </li>
+            <li>
+              <strong class="key-code example-btn">${icons.clean}</strong>
+              <strong>Clean</strong> a pasted list (commas, new lines, Roman numerals) into standard abbreviations; unmatched lines stay as typed
             </li>
             <li>
               <strong class="key-code example-btn">${icons.add}</strong>

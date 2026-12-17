@@ -18,6 +18,7 @@ const DISPLAY_MODES = [
 let displaySettings = [3, 0];
 let userOptions = { selected: [0, 0], slides: [{ slideName: "Main", slideDescription: "Default Slide" }] };
 let openStates = {};
+let appearance = "system";
 
 // ----- storage accessors (same shapes as settings.js) -----
 
@@ -75,6 +76,23 @@ async function getOpenStates() {
 async function saveOpenStates(openStates) {
   await chrome.storage.sync.set({
     openStates
+  });
+}
+
+async function getAppearance() {
+  const data = await chrome.storage.local.get("appearance");
+  const value = data.appearance;
+  return value === "light" || value === "dark" ? value : "system";
+}
+
+async function saveAppearance(value) {
+  appearance = value === "light" || value === "dark" ? value : "system";
+  await chrome.storage.local.set({ appearance });
+}
+
+function renderAppearance() {
+  document.querySelectorAll(".appearance-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.appearance === appearance);
   });
 }
 
@@ -220,6 +238,13 @@ function wireStaticControls() {
   document.getElementById("toggleSettings").addEventListener("click", () => toggleVisibility("settings"));
   document.getElementById("toggleHelp").addEventListener("click", () => toggleVisibility("help"));
 
+  document.querySelectorAll(".appearance-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await saveAppearance(btn.dataset.appearance);
+      renderAppearance();
+    });
+  });
+
   document.getElementById("projectorIcon").innerHTML = icons.lightExport;
   document.getElementById("windowsIcon").innerHTML = icons.screenSources;
   document.getElementById("windowsChevron").innerHTML = icons.rightArrow;
@@ -255,15 +280,24 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   }
 });
 
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !changes.appearance) return;
+  const value = changes.appearance.newValue;
+  appearance = value === "light" || value === "dark" ? value : "system";
+  renderAppearance();
+});
+
 async function init() {
   wireStaticControls();
-  [displaySettings, userOptions, openStates] = await Promise.all([
+  [displaySettings, userOptions, openStates, appearance] = await Promise.all([
     getDisplaySettings(),
     getUserOptions(),
-    getOpenStates()
+    getOpenStates(),
+    getAppearance()
   ]);
   renderWindows();
   renderVisibilityToggles();
+  renderAppearance();
   refreshBibleDot();
   refreshProjectorDot();
 }
