@@ -187,6 +187,7 @@ function createLiveTextForm() {
     $(`#project-actions button[data-key="live-text"]`).click();
   });
   initDraggableBox(liveBoxForm, "live-text");
+  initResizableBox(liveBoxForm, richEditor);
   liveBoxForm.addEventListener("reset", () => {
     projectText("");
   });

@@ -71,6 +71,35 @@
   flex-shrink: 0;
 }
 
+/* bible.com styles selects as blocks */
+#live-text-box .rich-toolbar .toolbar-select {
+  display: inline-block !important;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 58px;
+  height: 30px;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  appearance: auto;
+  -webkit-appearance: menulist;
+}
+#live-text-box .rich-toolbar .toolbar-select:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+#live-text-box .rich-toolbar .toolbar-select option {
+  background: #ffffff;
+  color: #000000;
+}
+
 #live-text-box .toolbar-color-btn {
   position: relative;
 }

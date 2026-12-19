@@ -14,6 +14,11 @@ function updateRichToolbarState(toolbar) {
       btn.classList.toggle("active", document.queryCommandState(btn.dataset.action));
     } catch (e) {}
   });
+  const headingPicker = $("[name='headingPicker']", toolbar);
+  if (headingPicker && document.activeElement !== headingPicker) {
+    const block = String(document.queryCommandValue("formatBlock")).toLowerCase();
+    headingPicker.value = /^h[1-3]$/.test(block) ? block : "div";
+  }
 }
 
 function getRichToolbarHTML() {
@@ -24,6 +29,13 @@ function getRichToolbarHTML() {
       <button type="button" data-action="italic" title="Italic (${ctrl} + I)"><em>I</em></button>
       <button type="button" data-action="underline" title="Underline (${ctrl} + U)"><u>U</u></button>
       <div class="toolbar-divider"></div>
+      <select name="headingPicker" class="toolbar-select" title="Heading (or type # / ## / ### + space)">
+        <option value="div">Text</option>
+        <option value="h1">H1</option>
+        <option value="h2">H2</option>
+        <option value="h3">H3</option>
+      </select>
+      <div class="toolbar-divider"></div>
       <label class="toolbar-color-btn" title="Text color">
         <span class="color-swatch tb-forecolor-swatch">A</span>
         <input type="color" name="foreColorPicker" value="#e74c3c" />
@@ -33,8 +45,8 @@ function getRichToolbarHTML() {
         <input type="color" name="bgColorPicker" value="#ffff00" />
       </label>
       <div class="toolbar-divider"></div>
-      <button type="button" data-action="insertUnorderedList" title="Bullet list">&#x2630;</button>
-      <button type="button" data-action="insertOrderedList" title="Numbered list">&#x2116;</button>
+      <button type="button" data-action="insertUnorderedList" title="Bullet list (or type - + space)">&#x2630;</button>
+      <button type="button" data-action="insertOrderedList" title="Numbered list (or type 1. + space)">&#x2116;</button>
       <button type="button" data-key="checklist" title="Checklist (or type [ ] / [x] + space)">&#x2611;</button>
       <div class="toolbar-divider"></div>
       <button type="button" data-action="outdent" title="Decrease indent (Shift + Tab)">&#8676;</button>
@@ -82,6 +94,19 @@ function initRichToolbarEvents(toolbar) {
     if (!activeRichEditor) return;
     restoreRichSelection();
     toggleRichChecklist();
+    updateRichToolbarState(toolbar);
+    notifyRichEditorChange(activeRichEditor);
+  });
+
+  const headingPicker = $("[name='headingPicker']", toolbar);
+  headingPicker.addEventListener("mousedown", () => saveRichSelection());
+  headingPicker.addEventListener("change", () => {
+    if (!activeRichEditor) return;
+    // read it first: focusing the editor syncs the picker with the current line
+    const block = headingPicker.value;
+    activeRichEditor.focus();
+    restoreRichSelection();
+    document.execCommand("formatBlock", false, block);
     updateRichToolbarState(toolbar);
     notifyRichEditorChange(activeRichEditor);
   });
@@ -153,6 +178,12 @@ function getCleanPasteHTML(clipboardData) {
         "span",
         "div",
         "blockquote",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
         "input"
       ],
       ALLOWED_ATTR: ["style", "href", "type", "checked"]
@@ -310,15 +341,22 @@ function initRichEditor(editor, toolbar) {
       document.execCommand(e.shiftKey ? "outdent" : "indent", false, null);
     } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       clearEmptyRichChecklistItem();
+    } else if (e.key === "Backspace" && isRichCaretAtHeadingStart()) {
+      // back to simple text
+      e.preventDefault();
+      document.execCommand("formatBlock", false, "div");
+      notifyRichEditorChange(editor);
     }
   });
 
   editor.addEventListener("input", e => {
     if (e.inputType === "insertText" && e.data === " ") {
-      autoFormatRichCheckbox();
+      autoFormatRichBlock();
     } else if (e.inputType === "insertParagraph") {
       continueRichChecklist();
+      clearEmptyRichHeading();
     }
+    updateRichToolbarState(toolbar);
   });
 }
 
@@ -401,29 +439,82 @@ function toggleRichChecklist() {
   }
 }
 
-// typing "[ ] " / "[x] " (or Markdown "- [ ] ") at the beginning of a line creates a checklist item
-function autoFormatRichCheckbox() {
+function getRichHeading(node) {
+  const el = node && (node.nodeType === 1 ? node : node.parentElement);
+  const heading = el && el.closest("h1, h2, h3, h4, h5, h6");
+  return heading && activeRichEditor && activeRichEditor.contains(heading) ? heading : null;
+}
+
+function isRichCaretAtHeadingStart() {
+  const range = getRichSelectionRange();
+  const heading = range && range.collapsed && getRichHeading(range.startContainer);
+  if (!heading) return false;
+  const before = document.createRange();
+  before.selectNodeContents(heading);
+  before.setEnd(range.startContainer, range.startOffset);
+  return !before.toString();
+}
+
+// Enter at the end of a heading: next line is simple text
+function clearEmptyRichHeading() {
+  const heading = getRichHeading(getRichSelectionRange()?.startContainer);
+  if (heading && !heading.textContent.trim() && !$("img, input", heading)) {
+    document.execCommand("formatBlock", false, "div");
+  }
+}
+
+/**
+ * Markdown shortcuts, typed at the beginning of a line (+ space):
+ *   "[ ] " / "[x] " (or "- [ ] ") - checklist item
+ *   "# " ... "###### " - heading
+ *   "- " / "* " - bullet list, "1. " - numbered list
+ */
+function autoFormatRichBlock() {
   const range = getRichSelectionRange();
   if (!range || !range.collapsed) return;
   const node = range.startContainer;
   if (node.nodeType !== 3 || !activeRichEditor || !activeRichEditor.contains(node)) return;
-  const match = node.nodeValue.slice(0, range.startOffset).match(/^\s*(?:[-*]\s)?\[([ \u00a0xX]?)\]\s$/);
-  if (!match) return;
+  const typed = node.nodeValue.slice(0, range.startOffset);
+  const checkbox = typed.match(/^\s*(?:[-*]\s)?\[([ \u00a0xX]?)\]\s$/);
+  const heading = typed.match(/^\s*(#{1,6})\s$/);
+  const list = typed.match(/^\s*(?:([-*])|\d+\.)\s$/);
+  if (!checkbox && !heading && !list) return;
   // beginning of the line only
   let prev = node.previousSibling;
   if (prev && prev.nodeType === 1 && prev.matches('input[type="checkbox"]')) return;
   if (prev && !(prev.nodeType === 1 && /^(BR|DIV|P|UL|OL|BLOCKQUOTE|H[1-6])$/.test(prev.tagName))) return;
   if (!/^(DIV|P|LI|BLOCKQUOTE)$/.test(node.parentNode.tagName) && node.parentNode !== activeRichEditor) return;
 
-  const checked = /x/i.test(match[1]);
-  node.deleteData(0, range.startOffset);
   let item = getRichListItem(node);
-  if (!item || item.firstChild !== node) {
-    if (!node.nodeValue) {
-      // an empty text node is not a place for the caret (and for the new list)
-      node.parentNode.insertBefore(document.createElement("br"), node);
+  // headings / new lists are not created inside a list
+  if (!checkbox && item) return;
+
+  const parent = node.parentNode;
+  // the browser moves the line into the new block and can leave its old (empty) block behind
+  const removeEmptyParent = () => {
+    if (parent !== activeRichEditor && parent.isConnected && !parent.textContent && !parent.children.length) {
+      parent.remove();
     }
+  };
+  node.deleteData(0, range.startOffset);
+  if ((!item || item.firstChild !== node) && !node.nodeValue) {
+    // an empty text node is not a place for the caret (and for the new block)
+    node.parentNode.insertBefore(document.createElement("br"), node);
+  }
+  if (heading) {
+    document.execCommand("formatBlock", false, "h" + heading[1].length);
+    removeEmptyParent();
+    return;
+  }
+  if (list) {
+    document.execCommand(list[1] ? "insertUnorderedList" : "insertOrderedList", false, null);
+    removeEmptyParent();
+    return;
+  }
+  const checked = /x/i.test(checkbox[1]);
+  if (!item || item.firstChild !== node) {
     document.execCommand("insertUnorderedList", false, null);
+    removeEmptyParent();
     item = getRichListItem(getRichSelectionRange()?.startContainer);
   }
   if (!item || getRichItemCheckbox(item)) return;

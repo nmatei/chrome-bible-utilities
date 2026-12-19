@@ -45,6 +45,7 @@ function getHelpContent() {
           <ul>
             <li>input any text to be projected and format it with the editor toolbar (bold, italic, colors, lists...)</li>
             <li>type <strong class="key-code">[ ]</strong> or <strong class="key-code">[x]</strong> + space at the beginning of a line for a checklist</li>
+            <li>same for <strong class="key-code">#</strong> / <strong class="key-code">##</strong> (headings), <strong class="key-code">-</strong> (bullet list) and <strong class="key-code">1.</strong> (numbered list)</li>
             <li><strong class="key-code">${isMac ? "⌘" : "CTRL"} + B</strong> / <strong class="key-code">I</strong> / <strong class="key-code">U</strong> for bold / italic / underline</li>
             <li><strong class="key-code">${
               isMac ? "⌘" : "CTRL"

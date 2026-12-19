@@ -1,5 +1,5 @@
 // Info boxes (Live Text, Help) can be dragged by their title (.drag-handle) away from the toolbar.
-//   The custom position is per browser (localStorage, not chrome.storage);
+//   The custom position (and Live Text editor size) is per browser (localStorage, not chrome.storage);
 //   dropping it back next to its toolbar button re-docks it (arrow-left + no stored position).
 const dockDistance = 50;
 
@@ -130,4 +130,30 @@ function initDraggableBox(box, key) {
   };
   handle.addEventListener("pointerup", endDrag);
   handle.addEventListener("pointercancel", endDrag);
+}
+
+/**
+ * Remember the size user gave (css resize) to an element of the box - per browser, same as position.
+ * @param {HTMLElement} box - .info-fixed-box with an id (the storage key)
+ * @param {HTMLElement} el - the resizable element inside box (eg. Live Text editor)
+ */
+function initResizableBox(box, el) {
+  const key = `${box.id}-size`;
+  try {
+    const size = JSON.parse(localStorage.getItem(key));
+    if (size && size.width && size.height) {
+      // keep it inside window when it got smaller
+      el.style.width = Math.min(size.width, window.innerWidth - 40) + "px";
+      el.style.height = Math.min(size.height, window.innerHeight - 80) + "px";
+    }
+  } catch (e) {}
+
+  const save = debounce(() => {
+    // resizing sets inline width / height; hidden box has no size
+    if (!el.offsetWidth || !el.offsetHeight || !(el.style.width || el.style.height)) {
+      return;
+    }
+    localStorage.setItem(key, JSON.stringify({ width: el.offsetWidth, height: el.offsetHeight }));
+  }, 300);
+  new ResizeObserver(save).observe(el);
 }
