@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -21,6 +21,24 @@
           <span class="ic" id="projectorIcon"></span>
         </button>
       </div>
+      <div class="positions-row">
+        <button id="savePositions" type="button" class="pos-btn with-info" aria-disabled="true">
+          <span class="pos-title"><span class="emoji">💾</span><span>Save positions</span></span>
+          <span class="pos-info" id="savePositionsInfo"></span>
+        </button>
+        <button id="restorePositions" type="button" class="pos-btn with-info" aria-disabled="true">
+          <span class="pos-title"><span class="emoji">↺</span><span>Restore positions</span></span>
+          <span class="pos-info" id="restorePositionsInfo"></span>
+        </button>
+      </div>
+      <a
+        id="screenNames"
+        class="screen-names-link"
+        href="#"
+        hidden
+        title="Allow the extension to read the names of your screens, to show them in the Save / Restore tooltips"
+        >🖥 Show screen names</a
+      >
 
       <hr class="sep" />
 
@@ -43,10 +61,22 @@
 
       <div class="visibility-row">
         <span class="vis-label">Show on bible.com:</span>
-        <button id="toggleSettings" type="button" class="vis-toggle" data-key="settings" title="Show/hide the Settings button on bible.com">
+        <button
+          id="toggleSettings"
+          type="button"
+          class="vis-toggle"
+          data-key="settings"
+          title="Show/hide the Settings button on bible.com"
+        >
           <span class="ic" id="visSettingsIcon"></span><span>Settings</span>
         </button>
-        <button id="toggleHelp" type="button" class="vis-toggle" data-key="help" title="Show/hide the Help button on bible.com">
+        <button
+          id="toggleHelp"
+          type="button"
+          class="vis-toggle"
+          data-key="help"
+          title="Show/hide the Help button on bible.com"
+        >
           <span class="ic" id="visHelpIcon"></span><span>Help</span>
         </button>
       </div>
@@ -57,7 +87,13 @@
         <summary>
           <span class="ic" id="helpSummaryIcon"></span>
           <span class="fill">Help / Usage</span>
-          <a id="helpVersion" class="app-version" target="_blank" href="https://nmatei.github.io/chrome-bible-utilities/release-notes" title="Release Notes"></a>
+          <a
+            id="helpVersion"
+            class="app-version"
+            target="_blank"
+            href="https://nmatei.github.io/chrome-bible-utilities/release-notes"
+            title="Release Notes"
+          ></a>
           <span class="chevron ic" id="helpChevron"></span>
         </summary>
         <div id="helpBody" class="collapsible-body help-body"></div>
@@ -66,6 +102,7 @@
 
     <script src="../icons/icons.js"></script>
     <script src="../common/help-content.js"></script>
+    <script src="screen-labels.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

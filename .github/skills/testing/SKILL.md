@@ -43,6 +43,7 @@ a helper that isn't a global yet, assign it explicitly (see conventions below).
 
 - Unit tests: `test/unit/<feature>.test.ts` — these are what `jest` picks up.
 - Integration helpers/fixtures: `test/integration/` (e.g. `storage.sync.js`, `color/`).
+- `npm run test-window-positions`: real-Chrome integration test for Save / Restore positions of the projection windows (`test/integration/window-positions.mjs`, needs 2+ screens, not part of `npm test`). Run it after changing `moveWindow` / `restoreWindowPositions` in `views/background.js`.
 - `test/unit/settings.te_st._js` is **intentionally disabled** — the mangled extension keeps
   it from matching Jest's `*.test.*` pattern so it won't run. Rename it back to `*.test.ts`
   only when it's ready to be revived.

@@ -122,6 +122,131 @@ function openProjector() {
   window.close();
 }
 
+// Save / Restore the position of the projection windows (logic in views/background.js)
+// aria-disabled (not disabled): a disabled button shows no tooltip.
+function setPositionButton(btn, enabled, title) {
+  btn.setAttribute("aria-disabled", String(!enabled));
+  btn.title = `${title}\n\n${STATES_LEGEND}\nScreens are numbered left to right (🖥 Show screen names)`;
+}
+
+// eg. "Window 1: fullscreen on Screen 3 – DELL S2721QS (2)"
+function windowsLines(windows, field) {
+  return windows
+    .map(win => {
+      const text = win[field];
+      if (!text) {
+        return `Window ${win.index}: ${field === "saved" ? "not saved" : "never opened"}`;
+      }
+      return `Window ${win.index}: ${text}` + (field === "current" && !win.open ? " (closed)" : "");
+    })
+    .join("\n");
+}
+
+const STATE_CODES = { fullscreen: "F", maximized: "M", normal: "N", minimized: "m" };
+const STATES_LEGEND = "[F] fullscreen · [M] maximized · [N] normal";
+
+// short info under the button title, one line per window: "[1] [F] 3·DELL S2721QS (2)"
+// field: "currentInfo" (Save: where the windows are now) or "savedInfo" (Restore: saved positions)
+function renderPositionsInfo(container, windows, field) {
+  container.innerHTML = "";
+  windows.forEach(win => {
+    const info = win[field];
+    const line = document.createElement("span");
+    line.className = "pos-line";
+    line.classList.toggle("changed", win.changed);
+
+    const index = document.createElement("b");
+    index.textContent = `[${win.index}]`;
+    line.appendChild(index);
+
+    const state = document.createElement("span");
+    state.className = "pos-state";
+    state.textContent = info ? `[${STATE_CODES[info.state] || "?"}]` : "";
+    line.appendChild(state);
+
+    const screen = document.createElement("span");
+    screen.className = "pos-screen";
+    if (!info) {
+      screen.textContent = field === "savedInfo" ? "not saved" : "never opened";
+    } else if (!info.screen) {
+      screen.textContent = "unknown screen";
+    } else if (!info.screen.number) {
+      screen.textContent = `✕·${info.screen.name}`; // saved on a screen that is not connected
+      line.classList.add("offline");
+    } else {
+      screen.textContent = `${info.screen.number}·${info.screen.name}`;
+    }
+    if (field === "currentInfo" && info && !win.open) {
+      line.classList.add("closed");
+    }
+    line.appendChild(screen);
+    container.appendChild(line);
+  });
+}
+
+async function refreshPositionsButtons() {
+  let status = {};
+  try {
+    status = (await chrome.runtime.sendMessage({ action: "getPositionsStatus" })) || {};
+  } catch (e) {}
+  const windows = status.windows || [];
+  const current = windowsLines(windows, "current");
+  const saved = windowsLines(windows, "saved");
+
+  setPositionButton(
+    document.getElementById("savePositions"),
+    status.canSave,
+    status.canSave
+      ? `Save the current positions as your chosen ones:\n${current}\n\nSaved now:\n${saved}`
+      : `Nothing to save, the windows are at the saved positions:\n${saved}`
+  );
+
+  let restoreTitle;
+  if (status.canRestore) {
+    restoreTitle = `Move the windows back to the saved positions:\n${saved}\n\nNow:\n${current}`;
+  } else if (windows.some(win => win.changed && win.saved && !win.savedOnDisplay)) {
+    restoreTitle = `The saved screen is not connected:\n${saved}\n\nNow:\n${current}`;
+  } else {
+    restoreTitle = `Nothing to restore, the windows are at the saved positions:\n${saved}`;
+  }
+  const restoreBtn = document.getElementById("restorePositions");
+  setPositionButton(restoreBtn, status.canRestore, restoreTitle);
+  renderPositionsInfo(document.getElementById("savePositionsInfo"), windows, "currentInfo");
+  renderPositionsInfo(document.getElementById("restorePositionsInfo"), windows, "savedInfo");
+  restoreBtn.classList.toggle("highlight", !!status.reconnected);
+}
+
+async function positionsAction(btn, action) {
+  if (btn.getAttribute("aria-disabled") === "true") {
+    return;
+  }
+  document.getElementById("savePositions").setAttribute("aria-disabled", "true");
+  document.getElementById("restorePositions").setAttribute("aria-disabled", "true");
+  await chrome.runtime.sendMessage({ action });
+  await refreshPositionsButtons();
+}
+
+// real screen names need the user's permission once (views/popup/screen-names.html)
+async function initScreenNames() {
+  const permission = await getScreenNamesPermission();
+  const link = document.getElementById("screenNames");
+  link.hidden = permission === "granted" || permission === "unsupported";
+  if (permission === "granted") {
+    await refreshScreenLabels();
+  }
+}
+
+async function openScreenNames(e) {
+  e.preventDefault();
+  await chrome.windows.create({
+    url: chrome.runtime.getURL("views/popup/screen-names.html"),
+    type: "popup",
+    width: 480,
+    height: 420
+  });
+  window.close();
+}
+
 async function openAdvancedSettings() {
   // Await the response so the message port stays open until the background
   // worker has actually created/focused the settings window. Otherwise, on a
@@ -216,6 +341,13 @@ function wireStaticControls() {
   document.getElementById("openBible").addEventListener("click", openBible);
   document.getElementById("openProjector").addEventListener("click", openProjector);
   document.getElementById("advancedBtn").addEventListener("click", openAdvancedSettings);
+  document
+    .getElementById("savePositions")
+    .addEventListener("click", e => positionsAction(e.currentTarget, "saveWindowPositions"));
+  document
+    .getElementById("restorePositions")
+    .addEventListener("click", e => positionsAction(e.currentTarget, "restoreWindowPositions"));
+  document.getElementById("screenNames").addEventListener("click", openScreenNames);
 
   document.getElementById("toggleSettings").addEventListener("click", () => toggleVisibility("settings"));
   document.getElementById("toggleHelp").addEventListener("click", () => toggleVisibility("help"));
@@ -253,6 +385,9 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   if (changes.projectorWindow || changes.projectorWindow2) {
     refreshProjectorDot();
   }
+  if (changes.projectorWindow || changes.projectorWindow2 || changes.savedWindowPositions) {
+    refreshPositionsButtons();
+  }
 });
 
 async function init() {
@@ -266,6 +401,9 @@ async function init() {
   renderVisibilityToggles();
   refreshBibleDot();
   refreshProjectorDot();
+  refreshPositionsButtons();
+  // names first read after the permission -> refresh the tooltips again
+  initScreenNames().then(refreshPositionsButtons);
 }
 
 init();

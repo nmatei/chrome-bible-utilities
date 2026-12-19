@@ -8,7 +8,9 @@ const settingsPage = "views/settings/options.html";
 
 const projectorStorageKey = "projectorWindow";
 const settingsStorageKey = "settingsWindow";
-const allWindows = [projectorStorageKey, projectorStorageKey + "2", settingsStorageKey];
+const projectorWindows = [projectorStorageKey, projectorStorageKey + "2"];
+const allWindows = [...projectorWindows, settingsStorageKey];
+const savedPositionsKey = "savedWindowPositions";
 
 const postCreateWindowStates = ["maximized", "fullscreen"];
 const ignoreCreateWindowStates = [...postCreateWindowStates, "minimized"];
@@ -68,8 +70,246 @@ async function changeWindowsBounds(win) {
     const [key, settings] = updateWin;
     Object.assign(settings, win);
     await setWindowSettings(key, win.id, settings);
+    if (projectorWindows.includes(key)) {
+      // eg. user moved the window back by hand -> no need to restore anymore
+      clearReconnectedBadgeIfNotNeeded();
+    }
     return updateWin;
   }
+}
+
+// ----- saved positions of the projection windows (popup: Save / Restore) -----
+// projectorWindow[2] keeps tracking the last position automatically (also when Chrome
+// opens the window on another screen because the external screen was not connected yet);
+// savedWindowPositions is the position chosen by the user, changed only by "Save".
+
+chrome.runtime.onInstalled.addListener(() => {
+  initSavedPositions();
+});
+
+// an external screen was (re)connected / disconnected
+if (chrome.system && chrome.system.display) {
+  chrome.system.display.onDisplayChanged.addListener(debounce(onDisplayChanged, 1500));
+}
+
+async function onDisplayChanged() {
+  const status = await getPositionsStatus();
+  if (status.canRestore) {
+    await chrome.storage.session.set({ displayReconnected: true });
+    await chrome.action.setBadgeBackgroundColor({ color: "#2ca9bc" });
+    await chrome.action.setBadgeText({ text: "↺" });
+    await notifyAllWindows({ action: "displayReconnected" });
+  } else {
+    await clearReconnectedBadge();
+  }
+}
+
+async function clearReconnectedBadge() {
+  await chrome.storage.session.set({ displayReconnected: false });
+  await chrome.action.setBadgeText({ text: "" });
+}
+
+async function clearReconnectedBadgeIfNotNeeded() {
+  const { displayReconnected } = await chrome.storage.session.get("displayReconnected");
+  if (displayReconnected) {
+    const status = await getPositionsStatus();
+    if (!status.canRestore) {
+      await clearReconnectedBadge();
+    }
+  }
+}
+
+// first run: the positions already tracked in storage become the saved ones
+async function initSavedPositions() {
+  const data = await chrome.storage.sync.get([savedPositionsKey, ...projectorWindows]);
+  if (data[savedPositionsKey]) {
+    return data[savedPositionsKey];
+  }
+  const saved = { savedAt: Date.now() };
+  projectorWindows.forEach(key => {
+    const bounds = pickWindowBounds(data[key]);
+    if (bounds) {
+      saved[key] = bounds;
+    }
+  });
+  await chrome.storage.sync.set({ [savedPositionsKey]: saved });
+  return saved;
+}
+
+// position of the open window, or the last one tracked in storage
+async function getCurrentBounds(key) {
+  const { win, settings } = await getWindowByKey(key);
+  return pickWindowBounds(win) || pickWindowBounds(settings);
+}
+
+async function getDisplays() {
+  try {
+    return await chrome.system.display.getInfo();
+  } catch (e) {
+    return [];
+  }
+}
+
+async function getScreenLabels() {
+  const { screenLabels } = await chrome.storage.local.get("screenLabels");
+  return screenLabels || {};
+}
+
+// the screen of a window: {id, name, number}, number only when the screen is connected
+function getWindowScreen(bounds, displays, described) {
+  const display = findWindowDisplay(bounds, displays);
+  return display ? described[displays.indexOf(display)] : null;
+}
+
+async function getPositionsStatus() {
+  const saved = await initSavedPositions();
+  const displays = await getDisplays();
+  const described = describeDisplays(displays, await getScreenLabels());
+  const { displayReconnected } = await chrome.storage.session.get("displayReconnected");
+  let canSave = false;
+  let canRestore = false;
+  const windows = [];
+  for (const [i, key] of projectorWindows.entries()) {
+    const { win, settings } = await getWindowByKey(key);
+    const current = pickWindowBounds(win) || pickWindowBounds(settings);
+    const savedBounds = saved[key];
+    const savedOnDisplay = !!savedBounds && isOnConnectedDisplay(savedBounds, displays);
+    const changed = !!current && windowBoundsDiffer(current, savedBounds);
+    if (changed) {
+      canSave = true;
+      if (savedOnDisplay) {
+        canRestore = true;
+      }
+    }
+    let savedScreen = savedBounds ? getWindowScreen(savedBounds, displays, described) : null;
+    if (!savedScreen && saved.screens && saved.screens[key]) {
+      // saved on a screen that is not connected now -> name remembered on save
+      savedScreen = { name: saved.screens[key].name };
+    }
+    const currentScreen = current ? getWindowScreen(current, displays, described) : null;
+    windows.push({
+      index: i + 1,
+      open: !!win,
+      changed,
+      current: current ? formatWindowPosition(current, currentScreen) : null,
+      saved: savedBounds ? formatWindowPosition(savedBounds, savedScreen) : null,
+      savedOnDisplay,
+      // short info on the popup buttons: state + screen {number, name}
+      currentInfo: current ? { state: current.state || "normal", screen: currentScreen } : null,
+      savedInfo: savedBounds ? { state: savedBounds.state || "normal", screen: savedScreen } : null
+    });
+  }
+  return {
+    canSave,
+    canRestore,
+    reconnected: !!displayReconnected && canRestore,
+    windows
+  };
+}
+
+async function saveWindowPositions() {
+  const displays = await getDisplays();
+  const described = describeDisplays(displays, await getScreenLabels());
+  const saved = { savedAt: Date.now(), screens: {} };
+  for (const key of projectorWindows) {
+    const bounds = await getCurrentBounds(key);
+    if (bounds) {
+      saved[key] = bounds;
+      const screen = getWindowScreen(bounds, displays, described);
+      if (screen) {
+        // to name the screen also when it is not connected
+        saved.screens[key] = { id: screen.id, name: screen.name };
+      }
+    }
+  }
+  await chrome.storage.sync.set({ [savedPositionsKey]: saved });
+  await clearReconnectedBadge();
+}
+
+// chrome.windows.update resolves before the window is really changed: on macOS Chrome
+// already reports the new state while leaving / entering fullscreen is still animated (~1s),
+// and a move or a new state sent meanwhile is ignored. So wait, check and retry.
+const windowAnimationDelay = 1200;
+
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function waitForWindow(id, isReady, timeout = 2000) {
+  const end = Date.now() + timeout;
+  let win = await chrome.windows.get(id);
+  while (!isReady(win) && Date.now() < end) {
+    await wait(150);
+    win = await chrome.windows.get(id);
+  }
+  return win;
+}
+
+async function setWindowState(id, state) {
+  let win;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await chrome.windows.update(id, { state });
+    win = await waitForWindow(id, w => w.state === state);
+    if (win.state === state) {
+      break;
+    }
+  }
+  if (postCreateWindowStates.includes(state) || state === "normal") {
+    // let the (fullscreen) animation end before the next change
+    await wait(windowAnimationDelay);
+  }
+  return win;
+}
+
+// moves an open window to the given bounds ({left, top, width, height, state})
+async function moveWindow(id, bounds, displays) {
+  const { state, ...position } = bounds;
+  const targetDisplay = findWindowDisplay(bounds, displays);
+  let win = await chrome.windows.get(id);
+  if (win.state !== "normal") {
+    // a fullscreen / maximized window can't be moved
+    win = await setWindowState(id, "normal");
+  }
+
+  const fillsDisplay = postCreateWindowStates.includes(state);
+  // fullscreen / maximized: saved bounds are the whole display (macOS shrinks them, eg. menu bar),
+  // so only move a normal size window to that display, the state makes it fill the display
+  const target = fillsDisplay && targetDisplay ? centerOnDisplay(win, targetDisplay) : position;
+  const isMoved = w =>
+    fillsDisplay
+      ? findWindowDisplay(w, displays) === targetDisplay
+      : !windowBoundsDiffer(pickWindowBounds(w), { ...position, state: "normal" }, 10);
+
+  for (let attempt = 0; attempt < 3 && !isMoved(win); attempt++) {
+    await chrome.windows.update(id, target);
+    win = await waitForWindow(id, isMoved, 1000);
+  }
+
+  if (fillsDisplay) {
+    await setWindowState(id, state);
+  }
+}
+
+async function restoreWindowPositions() {
+  const saved = await initSavedPositions();
+  const displays = await getDisplays();
+  for (const key of projectorWindows) {
+    const bounds = saved[key];
+    if (!bounds || !isOnConnectedDisplay(bounds, displays)) {
+      continue;
+    }
+    const { win, settings } = await getWindowByKey(key);
+    // next time the window is created, it opens at the saved position
+    await chrome.storage.sync.set({ [key]: { ...(settings || {}), ...bounds } });
+    if (win) {
+      try {
+        await moveWindow(win.id, bounds, displays);
+      } catch (e) {
+        console.warn("could not restore window position", key, e);
+      }
+    }
+  }
+  await clearReconnectedBadge();
 }
 
 // https://stackoverflow.com/questions/11555051/chrome-extension-update-notification
@@ -120,6 +360,26 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       openBibleAndProjector(request.payload && request.payload.targets).then(() => {
         sendResponse({ status: 200 });
       });
+      return true;
+    }
+    case "getPositionsStatus": {
+      getPositionsStatus().then(sendResponse, error => {
+        sendResponse({ status: 500, error: error.message });
+      });
+      return true;
+    }
+    case "saveWindowPositions": {
+      saveWindowPositions().then(
+        () => sendResponse({ status: 200 }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
+      return true;
+    }
+    case "restoreWindowPositions": {
+      restoreWindowPositions().then(
+        () => sendResponse({ status: 200 }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
       return true;
     }
     case "fullscreen": {

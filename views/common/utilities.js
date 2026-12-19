@@ -353,6 +353,136 @@ function getLiveTextFrameUrl(text) {
   return snippet ? snippet[2].replaceAll("&amp;", "&") : null;
 }
 
+const windowBoundsKeys = ["left", "top", "width", "height", "state"];
+
+/**
+ * Only the position/size of a window (chrome.windows.Window or stored settings).
+ * @returns {{left, top, width, height, state}|null}
+ */
+function pickWindowBounds(win) {
+  if (!win || typeof win.left !== "number" || typeof win.top !== "number") {
+    return null;
+  }
+  return windowBoundsKeys.reduce((bounds, key) => {
+    if (typeof win[key] !== "undefined") {
+      bounds[key] = win[key];
+    }
+    return bounds;
+  }, {});
+}
+
+/**
+ * true when two window positions are different (a few px tolerance for OS rounding)
+ */
+function windowBoundsDiffer(a, b, tolerance = 4) {
+  if (!a || !b) {
+    return !!a !== !!b;
+  }
+  if ((a.state || "normal") !== (b.state || "normal")) {
+    return true;
+  }
+  return ["left", "top", "width", "height"].some(key => Math.abs((a[key] || 0) - (b[key] || 0)) > tolerance);
+}
+
+/**
+ * Same rule as chrome.windows.create: at least 50% of the window must be on the connected displays.
+ * @param {{left, top, width, height}} bounds
+ * @param {{bounds: {left, top, width, height}}[]} displays - chrome.system.display.getInfo()
+ */
+function isOnConnectedDisplay(bounds, displays) {
+  if (!bounds || !displays || !displays.length) {
+    return false;
+  }
+  const width = bounds.width || 1;
+  const height = bounds.height || 1;
+  const visible = displays.reduce((sum, display) => {
+    const d = display.bounds || display;
+    const w = Math.min(bounds.left + width, d.left + d.width) - Math.max(bounds.left, d.left);
+    const h = Math.min(bounds.top + height, d.top + d.height) - Math.max(bounds.top, d.top);
+    return sum + (w > 0 && h > 0 ? w * h : 0);
+  }, 0);
+  return visible >= (width * height) / 2;
+}
+
+/**
+ * The display that shows most of the window (null when the window is not on any display).
+ */
+function findWindowDisplay(bounds, displays) {
+  if (!bounds || !displays) {
+    return null;
+  }
+  let best = null;
+  let bestArea = 0;
+  displays.forEach(display => {
+    const d = display.bounds || display;
+    const w = Math.min(bounds.left + (bounds.width || 1), d.left + d.width) - Math.max(bounds.left, d.left);
+    const h = Math.min(bounds.top + (bounds.height || 1), d.top + d.height) - Math.max(bounds.top, d.top);
+    const area = w > 0 && h > 0 ? w * h : 0;
+    if (area > bestArea) {
+      best = display;
+      bestArea = area;
+    }
+  });
+  return best;
+}
+
+/**
+ * Normal size bounds, centered on the display (to move a window there before making it fullscreen / maximized).
+ */
+function centerOnDisplay(size, display) {
+  const area = display.workArea || display.bounds || display;
+  const width = Math.min(size.width || 800, Math.round(area.width * 0.8));
+  const height = Math.min(size.height || 600, Math.round(area.height * 0.8));
+  return {
+    left: area.left + Math.round((area.width - width) / 2),
+    top: area.top + Math.round((area.height - height) / 2),
+    width,
+    height
+  };
+}
+
+/**
+ * Name of a display: its real name (screenLabels, from window.getScreenDetails, see
+ * views/popup/screen-labels.js) or a description when the user did not allow it.
+ */
+function getDisplayName(display, screenLabels = {}) {
+  const label = screenLabels[display.id];
+  if (label) {
+    return display.isPrimary ? `${label}, main` : label;
+  }
+  const kind = display.isInternal ? "built-in" : display.isPrimary ? "main" : "external";
+  const { width, height } = display.bounds;
+  return `${kind} ${width}×${height}`;
+}
+
+/**
+ * Displays numbered by position: left to right, then top to bottom (System Settings > Displays).
+ * @returns {{id, number, name}[]} in the same order as displays
+ */
+function describeDisplays(displays, screenLabels = {}) {
+  const sorted = [...displays].sort((a, b) => a.bounds.left - b.bounds.left || a.bounds.top - b.bounds.top);
+  return displays.map(display => ({
+    id: display.id,
+    number: sorted.indexOf(display) + 1,
+    name: getDisplayName(display, screenLabels)
+  }));
+}
+
+/**
+ * eg. "fullscreen on Screen 3 – DELL S2721QS (2)"
+ * @param {{state?: string}|null} bounds
+ * @param {{number?: number, name: string}|null} screen - from describeDisplays, number missing when not connected
+ */
+function formatWindowPosition(bounds, screen) {
+  const state = (bounds && bounds.state) || "normal";
+  if (!screen) {
+    return `${state} on an unknown screen`;
+  }
+  return screen.number
+    ? `${state} on Screen ${screen.number} – ${screen.name}`
+    : `${state} on ${screen.name} (not connected)`;
+}
+
 if (typeof module === "object" && typeof module.exports === "object") {
   module.exports = {
     splitVerses,
@@ -371,6 +501,14 @@ if (typeof module === "object" && typeof module.exports === "object") {
     searchVersesNrsRegExp,
     searchChapterNrRegExp,
     getSafeFrameUrl,
-    getLiveTextFrameUrl
+    getLiveTextFrameUrl,
+    pickWindowBounds,
+    windowBoundsDiffer,
+    isOnConnectedDisplay,
+    findWindowDisplay,
+    centerOnDisplay,
+    getDisplayName,
+    describeDisplays,
+    formatWindowPosition
   };
 }

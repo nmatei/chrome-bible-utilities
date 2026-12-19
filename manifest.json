@@ -10,7 +10,7 @@
   "action": {
     "default_popup": "views/popup/popup.html"
   },
-  "permissions": ["activeTab", "tabs", "storage"],
+  "permissions": ["activeTab", "tabs", "storage", "system.display"],
   "host_permissions": ["https://www.bible.com/bible*", "https://www.bible.com/*/bible*"],
   "content_scripts": [
     {

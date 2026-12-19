@@ -114,6 +114,124 @@ body {
   background: #2ecc71;
 }
 
+/* Save / Restore projection windows positions */
+.positions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pos-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* title + one line per window: [1] [F] 3·DELL S2721QS (2) */
+.pos-btn.with-info {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.pos-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.pos-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: normal;
+  color: var(--muted);
+  text-align: left;
+}
+
+.pos-line {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pos-line b,
+.pos-state {
+  flex: none;
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+.pos-screen {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* window not at the saved position */
+.pos-line.changed {
+  color: var(--accent);
+}
+
+/* projection window is closed (last known position) */
+.pos-line.closed {
+  font-style: italic;
+}
+
+/* saved on a screen that is not connected now */
+.pos-line.offline .pos-screen {
+  text-decoration: line-through;
+}
+
+.pos-btn:hover:not([aria-disabled="true"]) {
+  background: var(--panel-2);
+}
+
+.pos-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* the info stays readable when there is nothing to save / restore */
+.pos-btn.with-info[aria-disabled="true"] {
+  opacity: 1;
+}
+
+.pos-btn.with-info[aria-disabled="true"] .pos-title {
+  opacity: 0.45;
+}
+
+.screen-names-link {
+  align-self: flex-end;
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.screen-names-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* external screen reconnected -> restore is suggested */
+.pos-btn.highlight {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
 /* Show/hide Settings & Help on the bible.com toolbar */
 .visibility-row {
   display: flex;

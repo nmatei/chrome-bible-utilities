@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Screen names</title>
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="screen-names.css" />
+  </head>
+  <body class="screen-names">
+    <main class="popup">
+      <h1>🖥 Screen names</h1>
+      <p>
+        To show the <b>names of your screens</b> (eg. <i>DELL S2721QS</i>, <i>Built-in Retina Display</i>) in the
+        <b>Save / Restore positions</b> tooltips, Chrome needs your permission to see your screens. The extension only
+        reads their names.
+      </p>
+      <button id="allow" type="button" class="pos-btn">Allow screen names</button>
+      <p id="message" class="message"></p>
+      <ol id="screens" class="screens"></ol>
+    </main>
+    <script src="../common/utilities.js"></script>
+    <script src="screen-labels.js"></script>
+    <script src="screen-names.js"></script>
+  </body>
+</html>

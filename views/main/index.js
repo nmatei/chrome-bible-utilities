@@ -655,6 +655,11 @@ async function initEvents() {
         sendResponse({ status: 200 });
         break;
       }
+      case "displayReconnected": {
+        showDisplayReconnectedToast();
+        sendResponse({ status: 200 });
+        break;
+      }
       case "externalVerses": {
         onExternalVersesRequest(request.payload).then(sendResponse, error => {
           sendResponse({
@@ -671,6 +676,33 @@ async function initEvents() {
       // }
     }
   });
+}
+
+// external screen reconnected (views/background.js -> onDisplayChanged): suggest restoring
+// the projection windows to the position saved by the user (popup: Save positions)
+function showDisplayReconnectedToast() {
+  if (document.hidden) {
+    return; // only the visible bible.com tab
+  }
+  let toast = $("#display-reconnected-toast");
+  if (toast) {
+    toast.remove();
+  }
+  toast = document.createElement("div");
+  toast.id = "display-reconnected-toast";
+  toast.className = "display-reconnected-toast";
+  toast.innerHTML = `
+    <span class="toast-text">🖥 External screen connected — restore the projection windows to their saved position?</span>
+    <button type="button" class="toast-restore">↺ Restore</button>
+    <button type="button" class="toast-close" title="Close">✕</button>`;
+  const close = () => toast.remove();
+  $(".toast-restore", toast).addEventListener("click", async () => {
+    close();
+    await chrome.runtime.sendMessage({ action: "restoreWindowPositions" });
+  });
+  $(".toast-close", toast).addEventListener("click", close);
+  document.body.appendChild(toast);
+  setTimeout(close, 20000);
 }
 
 function findBookEl(book) {

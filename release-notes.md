@@ -16,6 +16,8 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
   - **headings** (toolbar or type `#` / `##` / `###` + space) and lists typed as before (`-` or `1.` + space)
   - the **size** of the editor (drag its bottom-right corner) is remembered, same as the position of the box
   - Markdown syntax is not needed anymore (your saved Markdown text is converted when Live Text opens)
+- [x] 🖥 **Save / Restore the position of the projection windows** — two new buttons in the extension popup (toolbar icon). If you project before the external screen (HDMI / wireless display) is connected, the windows open on another screen: when the screen is connected again, a ↺ badge on the extension icon and a message on bible.com let you **restore** them to your saved position with one click
+  - the tooltips of the buttons show where each window is and where it was saved, eg. `Window 1: fullscreen on Screen 3 – DELL S2721QS`; click **🖥 Show screen names** (once) to see the real names of your screens
 - [x] 🔤 **References copied from the web** now work in **Add Ref's** (📌): long dashes are replaced with `-` (eg. `Tit 2:11–12` copied from Google becomes `Tit 2:11-12`)
 
 ## 2.23.0 (2026-11-22)

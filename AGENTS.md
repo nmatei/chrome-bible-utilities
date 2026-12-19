@@ -177,6 +177,7 @@ const debouncedHandler = debounce(async win => {
 
 - `test/unit/`: Unit tests for individual functions
 - `test/integration/`: End-to-end extension testing
+- `npm run test-window-positions` (`test/integration/window-positions.mjs`): Save / Restore positions of the projection windows on the real screens — loads the extension in a temporary Chrome profile over the DevTools protocol, needs 2+ connected screens, moves windows for ~2 min (not run by `npm test`)
 - **Mock Objects**: Chrome APIs mocked for testing
 - **Bible Mappings**: Translation accuracy tests
 
