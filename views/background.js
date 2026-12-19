@@ -48,16 +48,18 @@ chrome.tabs.onRemoved.addListener(() => {
 
 chrome.windows.onBoundsChanged.addListener(
   debounce(async win => {
-    const updateWin = await changeWindowsBounds(win);
-    //console.warn("updated", updateWin);
-    if (updateWin) {
-      const config = checkMinSize(win);
-      if (config) {
-        //console.warn("small window size detected", config, win);
-        await chrome.windows.update(win.id, {
-          ...config
-        });
+    try {
+      const updateWin = await changeWindowsBounds(win);
+      if (updateWin) {
+        const config = checkMinSize(win);
+        if (config) {
+          await chrome.windows.update(win.id, {
+            ...config
+          });
+        }
       }
+    } catch (e) {
+      // the window was closed meanwhile (debounced)
     }
   }, 500)
 );
@@ -342,16 +344,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     case "focusTab": {
       const id = request.payload.id;
-      chrome.windows.update(id, { focused: true }).then(win => {
-        const config = checkMinSize(win);
-        if (config) {
-          chrome.windows.update(id, config).then(() => {
-            sendResponse({ status: 200 });
-          });
-        } else {
+      chrome.windows
+        .update(id, { focused: true })
+        .then(async win => {
+          const config = checkMinSize(win);
+          if (config) {
+            await chrome.windows.update(id, config);
+          }
           sendResponse({ status: 200 });
-        }
-      });
+        })
+        .catch(e => sendResponse({ status: 404, error: e.message }));
       return true;
     }
     case "openBibleAndProjector": {
@@ -385,27 +387,30 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     case "fullscreen": {
       const index = request.payload.index || 1;
       const key = projectorStorageKey + (index === 1 ? "" : index);
-      getWindowByKey(key).then(({ win }) => {
-        if (win) {
-          chrome.windows
-            .update(win.id, {
-              state: win.state === "fullscreen" ? "normal" : "fullscreen"
-            })
-            .then(() => {
-              sendResponse({ status: 200 });
-            });
-        }
-      });
+      getWindowByKey(key)
+        .then(async ({ win }) => {
+          if (!win) {
+            sendResponse({ status: 404 });
+            return;
+          }
+          await chrome.windows.update(win.id, {
+            state: win.state === "fullscreen" ? "normal" : "fullscreen"
+          });
+          sendResponse({ status: 200 });
+        })
+        .catch(e => sendResponse({ status: 404, error: e.message }));
       return true;
     }
     case "createSettingsTab": {
-      getWindow(settingsStorageKey, createSettingsTab).then(async (win, status) => {
-        await chrome.windows.update(win.id, { focused: true });
-        sendResponse({
-          status,
-          id: win.id
-        });
-      });
+      getWindow(settingsStorageKey, createSettingsTab)
+        .then(async (win, status) => {
+          await chrome.windows.update(win.id, { focused: true });
+          sendResponse({
+            status,
+            id: win.id
+          });
+        })
+        .catch(e => sendResponse({ status: 404, error: e.message }));
       return true;
     }
     case "closeSettingsTab": {
@@ -910,7 +915,11 @@ async function openBibleAndProjector(targets) {
   for (const index of indexes) {
     const key = projectorStorageKey + (index === 1 ? "" : index);
     const win = await getWindow(key, settings => createProjectorTab(settings, index));
-    await chrome.windows.update(win.id, { focused: true });
+    try {
+      await chrome.windows.update(win.id, { focused: true });
+    } catch (e) {
+      // the window was closed meanwhile
+    }
   }
   await focusBibleTab();
 }
@@ -931,32 +940,43 @@ async function notifyAllWindows(message) {
   });
 }
 
-async function notifyRemoved(windowId, index) {
-  const key = projectorStorageKey + (index === 1 ? "" : index);
+// closes a window, ignoring the error when it is already closed (stale id from storage)
+async function removeWindow(id) {
+  try {
+    await chrome.windows.remove(id);
+  } catch (e) {}
+}
+
+// forget the id of a closed window (projectors + settings), keep its bounds
+async function notifyRemoved(windowId, key) {
   const settings = await getWindowSettings(key);
   if (settings && settings.id === windowId) {
     await setWindowSettings(key, null, settings);
 
-    await notifyAllWindows({
-      action: "windowRemoved",
-      payload: {
-        id: windowId,
-        index
-      }
-    });
+    const index = projectorWindows.indexOf(key) + 1;
+    if (index) {
+      await notifyAllWindows({
+        action: "windowRemoved",
+        payload: {
+          id: windowId,
+          index
+        }
+      });
+    }
   }
 }
 
 async function notifyOnWindowRemoved(windowId) {
-  await notifyRemoved(windowId, 1);
-  await notifyRemoved(windowId, 2);
+  for (const key of allWindows) {
+    await notifyRemoved(windowId, key);
+  }
 }
 
 async function closeSettingsWindow() {
   const settings = await getWindowSettings(settingsStorageKey);
   if (settings && settings.id) {
     await setWindowSettings(settingsStorageKey, null, settings);
-    chrome.windows.remove(settings.id);
+    await removeWindow(settings.id);
   }
 }
 
@@ -972,13 +992,8 @@ function checkIfLastTabClosed() {
         const settings = await getWindowSettings(key);
         const existingId = settings ? settings.id : "";
         if (existingId) {
-          // TODO try to fix : Uncaught (in promise) Error: No window with id: 674002835. when i simple close any tab
-          try {
-            // TODO should we first 'get' the window to see if it still exists? (it may have been closed by user)
-            chrome.windows.remove(existingId);
-          } catch (e) {
-            console.warn("error when chrome.windows.remove", e);
-          }
+          await setWindowSettings(key, null, settings);
+          await removeWindow(existingId);
         }
       }
     } else {
