@@ -8,6 +8,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const displayIndex = parseInt(urlParams.get("index")) || 1;
 
 import { applyRootStyles, BIBLE_TABS_URL, initUserOptions } from "../settings/common.js";
+import { showWindowNumber } from "./window-icon.js";
 
 // ================================
 //    C o n s t a n t s
@@ -452,8 +453,12 @@ function initClock() {
 }
 
 async function start() {
-  // Set title based on displayIndex
-  document.title = `📖 Bible ${displayIndex === 2 ? "②" : "①"}`;
+  // Set title and icon based on displayIndex
+  // Chrome on macOS doesn't show the page icon in the title bar of popup windows -> number emoji in title.
+  // The icon is set there too: harmless, and if Chrome shows it one day, only the emoji must be removed.
+  const emoji = isMac ? (displayIndex === 2 ? "2️⃣ " : "1️⃣ ") : "";
+  document.title = `${emoji}Bible - Window ${displayIndex}`;
+  showWindowNumber(displayIndex).catch(e => console.warn("could not set the window icon", e));
 
   // Load slide for this window
   await loadSlideForWindow();

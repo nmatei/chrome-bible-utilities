@@ -12,6 +12,7 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 ## 2.25.0 (soon)
 
 - [x] 🪟 **No more duplicate projection windows** — `Window 1` and `Window 2` are opened **only once** and reused, also when more pages of another app (eg. several [norless.com](https://norless.com/) output windows) project at the same time; duplicates already open are closed
+- [x] 🪟 **The projection windows are easier to tell apart** — a clearer title, `Bible - Window 1` / `Bible - Window 2`, and the number on the window icon (**1** blue, **2** orange); on Mac, where Chrome does not show the window icon, the number is in the title: 1️⃣ / 2️⃣
 - [x] 🐛 Using the same Chrome account **on more computers** no longer makes the one that projects lose its projection windows (and open new ones)
 - [x] 🖥 **The position of the projection windows is kept on each computer** — moving a window or **Save** at home no longer changes the positions used at church; your current positions are kept
   - the same for what **Window 1 / Window 2** display: turning `Window 2` off at home no longer turns it off at church
