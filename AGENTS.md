@@ -138,7 +138,7 @@ const debouncedHandler = debounce(async win => {
 - **Manifest V3**: Service worker instead of background pages
 - **Content Security Policy**: No inline scripts, use external files
 - **Host Permissions**: Limited to bible.com domains
-- **Storage Limits**: Use chrome.storage.sync for user preferences
+- **Storage**: `chrome.storage.sync` for user preferences (all computers of the account), `chrome.storage.local` for what depends on this computer (window positions, display settings, screen names), `chrome.storage.session` for what is valid only until Chrome closes (ids of the open windows). All keys are listed in `docs/storage.md`: **update it whenever a stored key is added, removed or moved** (any storage, `localStorage` and `IndexedDB` included)
 
 ### Bible.com Integration
 

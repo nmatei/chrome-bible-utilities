@@ -29,7 +29,7 @@ window.addEventListener("load", () => {
 // popup or another bible.com tab) and re-project the current selection so the
 // projector reflects the change live.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "sync" || !changes.displaySettings) return;
+  if (area !== "local" || !changes.displaySettings) return;
   const newValue = changes.displaySettings.newValue;
   if (!Array.isArray(newValue)) return;
   displaySettings = newValue;

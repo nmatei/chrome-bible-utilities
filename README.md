@@ -152,6 +152,8 @@ Available actions: `help`, `updateText`, `updateFrame`, `getVerses`, `projectVer
 
 📖 All the details (payloads, responses, status codes, security): **[docs/external-api.md](docs/external-api.md)**
 
+💾 What the extension saves and where: **[docs/storage.md](docs/storage.md)**
+
 ## ⚙ Setup Plugin as Developer
 
 If you want to try the latest versions before they are released, or to change code as you wish, try to install it as Developer
@@ -216,6 +218,10 @@ If you want to try the latest versions before they are released, or to change co
   - [ ] https://medium.com/@tharshita13/creating-a-chrome-extension-with-react-a-step-by-step-guide-47fe9bab24a1
 - [ ] when Books are not loaded even after second try, seems that clicking on 'next' chapter will load them - need to investigate more and find a better solution
 - [ ] see if there is a new version of https://nodejs.bible.com/api/bible/chapter/3.1 and update the code to use it (if is better than current one)
+- [ ] 🧹 **After ~March 2027** (2-3 months after `2.25.0` is released): automatically remove from `chrome.storage.sync` the old keys moved to `chrome.storage.local` — see [docs/storage.md](docs/storage.md#moving-a-key)
+  - [ ] keys: `displaySettings`, `projectorWindow`, `projectorWindow2`, `settingsWindow`, `savedWindowPositions`
+  - [ ] first copy the ones missing in `local` (`copySyncedData` in [views/background.js](views/background.js)), remove them from `sync` only after the copy succeeded: some users may update directly from an older version
+  - [ ] a removal reaches all computers with the same account: one that was not updated until then starts with the default positions and display settings
 
 ### 🐛 Known bugs
 

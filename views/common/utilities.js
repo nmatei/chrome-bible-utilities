@@ -483,6 +483,24 @@ function formatWindowPosition(bounds, screen) {
     : `${state} on ${screen.name} (not connected)`;
 }
 
+/**
+ * The popup windows that show a page of this extension
+ * @param {Array<{id?: number, type?: string, tabs?: Array<{url?: string, pendingUrl?: string}>}>} windows
+ * @param {string} pageUrl - full url, without parameters
+ * @param {number} [index] - projection window (?index=1), 0 / missing for pages without index
+ */
+function findExtensionWindows(windows, pageUrl, index) {
+  return windows.filter(
+    win =>
+      win.type === "popup" &&
+      (win.tabs || []).some(tab => {
+        // a just created window has only pendingUrl
+        const [page, search] = (tab.url || tab.pendingUrl || "").split("#")[0].split("?");
+        return page === pageUrl && (!index || Number(new URLSearchParams(search).get("index") || 1) === index);
+      })
+  );
+}
+
 if (typeof module === "object" && typeof module.exports === "object") {
   module.exports = {
     splitVerses,
@@ -509,6 +527,7 @@ if (typeof module === "object" && typeof module.exports === "object") {
     centerOnDisplay,
     getDisplayName,
     describeDisplays,
-    formatWindowPosition
+    formatWindowPosition,
+    findExtensionWindows
   };
 }

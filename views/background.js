@@ -1,4 +1,4 @@
-importScripts("common/utilities.js");
+importScripts("common/utilities.js", "common/display-settings.js");
 
 const BIBLE_TABS_URL = ["https://www.bible.com/bible*", "https://www.bible.com/*/bible*"];
 const BIBLE_DEFAULT_URL = "https://www.bible.com/bible";
@@ -65,18 +65,20 @@ chrome.windows.onBoundsChanged.addListener(
 );
 
 async function changeWindowsBounds(win) {
-  const windows = await chrome.storage.sync.get(allWindows);
-  const updateWin = Object.entries(windows).find(([key, w]) => w.id === win.id);
+  const ids = await chrome.storage.session.get(allWindows);
+  const key = allWindows.find(k => ids[k] === win.id);
 
-  if (updateWin) {
-    const [key, settings] = updateWin;
-    Object.assign(settings, win);
-    await setWindowSettings(key, win.id, settings);
+  if (key) {
+    const settings = await getWindowSettings(key);
+    await setWindowSettings(key, {
+      ...settings,
+      ...win
+    });
     if (projectorWindows.includes(key)) {
       // eg. user moved the window back by hand -> no need to restore anymore
       clearReconnectedBadgeIfNotNeeded();
     }
-    return updateWin;
+    return true;
   }
 }
 
@@ -123,7 +125,8 @@ async function clearReconnectedBadgeIfNotNeeded() {
 
 // first run: the positions already tracked in storage become the saved ones
 async function initSavedPositions() {
-  const data = await chrome.storage.sync.get([savedPositionsKey, ...projectorWindows]);
+  await localDataReady;
+  const data = await chrome.storage.local.get([savedPositionsKey, ...projectorWindows]);
   if (data[savedPositionsKey]) {
     return data[savedPositionsKey];
   }
@@ -134,7 +137,7 @@ async function initSavedPositions() {
       saved[key] = bounds;
     }
   });
-  await chrome.storage.sync.set({ [savedPositionsKey]: saved });
+  await chrome.storage.local.set({ [savedPositionsKey]: saved });
   return saved;
 }
 
@@ -224,7 +227,8 @@ async function saveWindowPositions() {
       }
     }
   }
-  await chrome.storage.sync.set({ [savedPositionsKey]: saved });
+  await localDataReady;
+  await chrome.storage.local.set({ [savedPositionsKey]: saved });
   await clearReconnectedBadge();
 }
 
@@ -302,7 +306,10 @@ async function restoreWindowPositions() {
     }
     const { win, settings } = await getWindowByKey(key);
     // next time the window is created, it opens at the saved position
-    await chrome.storage.sync.set({ [key]: { ...(settings || {}), ...bounds } });
+    await setWindowSettings(key, {
+      ...settings,
+      ...bounds
+    });
     if (win) {
       try {
         await moveWindow(win.id, bounds, displays);
@@ -334,12 +341,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     case "createTab": {
       const index = request.payload.index || 1;
       const key = projectorStorageKey + (index === 1 ? "" : index);
-      getWindow(key, settings => createProjectorTab(settings, index)).then(async (win, status) => {
-        sendResponse({
-          status,
-          id: win.id
-        });
-      });
+      getWindow(key, settings => createProjectorTab(settings, index)).then(
+        win => sendResponse({ status: 200, id: win.id }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
       return true;
     }
     case "focusTab": {
@@ -359,9 +364,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     case "openBibleAndProjector": {
       // Runs the whole sequence in the service worker so it isn't interrupted
       // when the toolbar popup closes (focusing another window dismisses it).
-      openBibleAndProjector(request.payload && request.payload.targets).then(() => {
-        sendResponse({ status: 200 });
-      });
+      openBibleAndProjector(request.payload && request.payload.targets).then(
+        () => sendResponse({ status: 200 }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
       return true;
     }
     case "getPositionsStatus": {
@@ -403,10 +409,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     case "createSettingsTab": {
       getWindow(settingsStorageKey, createSettingsTab)
-        .then(async (win, status) => {
+        .then(async win => {
           await chrome.windows.update(win.id, { focused: true });
           sendResponse({
-            status,
+            status: 200,
             id: win.id
           });
         })
@@ -535,17 +541,6 @@ chrome.runtime.onConnectExternal.addListener(port => {
   port.onDisconnect.addListener(() => externalPorts.delete(port));
 });
 
-// same shape as views/popup/popup.js -> [window1, window2], 0 = window disabled
-async function getDisplaySettings() {
-  const { displaySettings } = await chrome.storage.sync.get("displaySettings");
-  if (typeof displaySettings === "number") {
-    return [displaySettings, 0];
-  } else if (Array.isArray(displaySettings)) {
-    return displaySettings;
-  }
-  return [3, 0];
-}
-
 async function projectExternal(action, payload) {
   const { index } = payload;
   if (typeof index !== "undefined" && index !== 1 && index !== 2) {
@@ -567,7 +562,8 @@ async function projectExternal(action, payload) {
   const responses = [];
   for (const idx of targets) {
     const key = projectorStorageKey + (idx === 1 ? "" : idx);
-    let { win } = await getWindowByKey(key);
+    let { win, duplicates } = await getWindowByKey(key);
+    await closeWindows(duplicates);
     if (!win) {
       if (!canOpen) {
         continue;
@@ -756,30 +752,62 @@ function getExternalHelp() {
   };
 }
 
+// Window positions and display settings depend on the screens of each computer -> storage.local.
+// Until 2.24 they were in storage.sync: copy the ones missing here, without changing sync
+// (other computers with the same account may not have copied theirs yet).
+const localDataReady = copySyncedData();
+
+async function copySyncedData() {
+  try {
+    const keys = [...allWindows, savedPositionsKey, "displaySettings"];
+    const local = await chrome.storage.local.get(keys);
+    const missing = keys.filter(key => !local[key]);
+    if (!missing.length) {
+      return;
+    }
+    const synced = await chrome.storage.sync.get(missing);
+    for (const key of allWindows) {
+      if (synced[key]) {
+        const { id, tabs, ...position } = synced[key];
+        synced[key] = position;
+      }
+    }
+    await chrome.storage.local.set(synced);
+  } catch (e) {
+    console.warn("could not copy the synced data", e); // tried again when the service worker restarts
+  }
+}
+
 async function getWindowSettings(key) {
-  const result = await chrome.storage.sync.get(key);
+  await localDataReady;
+  const result = await chrome.storage.local.get(key);
   return result[key];
 }
 
-async function setWindowSettings(key, id, settings) {
-  if (!settings) {
-    settings = await getWindowSettings(key);
-  }
-  if (!settings) {
-    settings = {};
-  }
-
-  const config = checkMinSize(settings);
-  if (config) {
-    Object.assign(settings, config);
-  }
-
-  chrome.storage.sync.set({
+// position, size and state, kept after Chrome restarts (the window id is not, see getWindowId)
+async function setWindowSettings(key, settings) {
+  const { id, tabs, ...bounds } = settings;
+  await localDataReady;
+  await chrome.storage.local.set({
     [key]: {
-      ...settings,
-      id
+      ...bounds,
+      ...checkMinSize(bounds)
     }
   });
+}
+
+// A window id is valid only in this browser, until it restarts -> storage.session.
+async function getWindowId(key) {
+  const result = await chrome.storage.session.get(key);
+  return result[key];
+}
+
+async function setWindowId(key, id) {
+  if (id) {
+    await chrome.storage.session.set({ [key]: id });
+  } else {
+    await chrome.storage.session.remove(key);
+  }
 }
 
 function getWinMinSize() {
@@ -806,53 +834,73 @@ function createWindow(config) {
   });
 }
 
+// The open windows are the source of truth, the stored id only tells which one to use
+// when more are open for the same key (the others are returned as duplicates).
 async function getWindowByKey(key) {
-  const settings = await getWindowSettings(key);
-  const existingId = settings ? settings.id : "";
-  let win;
-  if (existingId) {
-    try {
-      // TODO review if we need { populate: true } and the impact of having it
-      win = await chrome.windows.get(existingId, { populate: true });
-    } catch (e) {}
+  const [settings, id, windows] = await Promise.all([
+    getWindowSettings(key),
+    getWindowId(key),
+    chrome.windows.getAll({ populate: true })
+  ]);
+  const index = projectorWindows.indexOf(key) + 1;
+  const page = chrome.runtime.getURL(index ? projectorPage : settingsPage);
+  const found = findExtensionWindows(windows, page, index);
+  const win = found.find(w => w.id === id) || found[0];
+  if (win && win.id !== id) {
+    await setWindowId(key, win.id);
   }
   return {
     settings,
-    win
+    win,
+    duplicates: found.filter(w => w !== win)
   };
 }
 
+const pendingRuns = {};
+
+// requests received while the same thing is already running wait for its result
+function runOnce(key, fn) {
+  if (!pendingRuns[key]) {
+    pendingRuns[key] = fn().finally(() => {
+      delete pendingRuns[key];
+    });
+  }
+  return pendingRuns[key];
+}
+
+// The window of the given key, created when it's not open. Only one at a time for each key:
+// two requests at once (eg. from more norless.com pages) would open two windows.
 function getWindow(key, createWindowFn) {
-  return new Promise(async resolve => {
-    let { win, settings } = await getWindowByKey(key);
+  return runOnce(key, () => findOrCreateWindow(key, createWindowFn));
+}
 
-    if (win) {
-      setTimeout(() => {
-        resolve(win, "existing");
-      }, 100);
-      return;
-    }
+async function findOrCreateWindow(key, createWindowFn) {
+  let { win, settings, duplicates } = await getWindowByKey(key);
+  await closeWindows(duplicates);
 
-    const createSettings = mapWindowsSettings(settings);
-    try {
-      win = await createWindowFn(createSettings);
-    } catch (er) {
-      // fix causes:
-      //  - Error: Invalid value for bounds. Bounds must be at least 50% within visible screen space
-      win = await createWindowFn({});
-    }
-    await setWindowSettings(key, win.id, settings);
-    if (settings && postCreateWindowStates.includes(settings.state)) {
-      await chrome.windows.update(win.id, {
-        state: settings.state
-      });
-    }
-    // TODO find best solution for this timeout:
-    //  tmp: simulate onload right after window is created
-    setTimeout(() => {
-      resolve(win, "created");
-    }, 500);
-  });
+  if (win) {
+    await wait(100);
+    return win;
+  }
+
+  const createSettings = mapWindowsSettings(settings);
+  try {
+    win = await createWindowFn(createSettings);
+  } catch (er) {
+    // fix causes:
+    //  - Error: Invalid value for bounds. Bounds must be at least 50% within visible screen space
+    win = await createWindowFn({});
+  }
+  await setWindowId(key, win.id);
+  if (settings && postCreateWindowStates.includes(settings.state)) {
+    await chrome.windows.update(win.id, {
+      state: settings.state
+    });
+  }
+  // TODO find best solution for this timeout:
+  //  tmp: simulate onload right after window is created
+  await wait(500);
+  return win;
 }
 
 function mapWindowsSettings(settings = {}) {
@@ -891,7 +939,11 @@ async function focusBibleTab() {
 // Like focusBibleTab, but without focus: only opens bible.com (last page) when no tab is open.
 // Needed next to a projector window opened from outside, also because
 // checkIfLastTabClosed closes the projector windows when there is no bible.com tab.
-async function openBibleTabInBackground() {
+function openBibleTabInBackground() {
+  return runOnce("bibleTab", createBibleTabIfMissing);
+}
+
+async function createBibleTabIfMissing() {
   const tabs = await getBibleTabs();
   if (tabs.length) {
     return;
@@ -903,6 +955,10 @@ async function openBibleTabInBackground() {
     await chrome.tabs.create({ url, active: false, windowId: normalWindows[0].id });
   } else {
     await chrome.windows.create({ url, focused: false, type: "normal" });
+  }
+  // a new tab has only a pendingUrl at first: wait until it's found, or the next request opens another one
+  for (let i = 0; i < 20 && !(await getBibleTabs()).length; i++) {
+    await wait(100);
   }
 }
 
@@ -949,9 +1005,8 @@ async function removeWindow(id) {
 
 // forget the id of a closed window (projectors + settings), keep its bounds
 async function notifyRemoved(windowId, key) {
-  const settings = await getWindowSettings(key);
-  if (settings && settings.id === windowId) {
-    await setWindowSettings(key, null, settings);
+  if ((await getWindowId(key)) === windowId) {
+    await setWindowId(key, null);
 
     const index = projectorWindows.indexOf(key) + 1;
     if (index) {
@@ -972,12 +1027,22 @@ async function notifyOnWindowRemoved(windowId) {
   }
 }
 
-async function closeSettingsWindow() {
-  const settings = await getWindowSettings(settingsStorageKey);
-  if (settings && settings.id) {
-    await setWindowSettings(settingsStorageKey, null, settings);
-    await removeWindow(settings.id);
+async function closeWindows(windows) {
+  for (const win of windows) {
+    await removeWindow(win.id);
   }
+}
+
+async function closeWindowByKey(key) {
+  const { win, duplicates } = await getWindowByKey(key);
+  if (win) {
+    await setWindowId(key, null);
+    await closeWindows([win, ...duplicates]);
+  }
+}
+
+async function closeSettingsWindow() {
+  await closeWindowByKey(settingsStorageKey);
 }
 
 /**
@@ -989,12 +1054,7 @@ function checkIfLastTabClosed() {
     const tabs = await getBibleTabs();
     if (!tabs.length) {
       for (const key of allWindows) {
-        const settings = await getWindowSettings(key);
-        const existingId = settings ? settings.id : "";
-        if (existingId) {
-          await setWindowSettings(key, null, settings);
-          await removeWindow(existingId);
-        }
+        await closeWindowByKey(key);
       }
     } else {
       console.info("There are %d tabs opened", tabs.length, tabs);

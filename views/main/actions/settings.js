@@ -1,31 +1,8 @@
 /**
- * 0 [00] - none
- * 1 [01] - parallel
- * 2 [10] - primary
- * 3 [11] - parallel & primary
+ * see views/common/display-settings.js
  * @type {number}[]
  */
 let displaySettings = [3, 0];
-
-async function getDisplaySettings() {
-  const storageData = await chrome.storage.sync.get("displaySettings");
-  const settings = storageData.displaySettings;
-  if (typeof settings === "number") {
-    // migrate old settings from number to array
-    await saveDisplaySettings([settings, 0]);
-    return [settings, 0];
-  } else if (Array.isArray(settings)) {
-    return settings;
-  }
-  return [3, 0];
-}
-
-async function saveDisplaySettings(settings) {
-  await chrome.storage.sync.set({
-    displaySettings: settings
-  });
-  // TODO notify other tabs to update values
-}
 
 async function getUserOptions() {
   const storageData = await chrome.storage.sync.get("options");

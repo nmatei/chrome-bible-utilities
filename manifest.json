@@ -18,6 +18,7 @@
       "js": [
         "views/icons/icons.js",
         "views/common/utilities.js",
+        "views/common/display-settings.js",
         "views/common/tooltip/tooltip.js",
         "views/common/latinizeText.js",
         "views/common/bible-mappings.js",

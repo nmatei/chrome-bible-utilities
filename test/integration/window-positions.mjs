@@ -209,14 +209,14 @@ async function main() {
   const saved2 = await inWorker(readWindow(2));
   // Save / Restore by clicking the popup buttons (also tests their click handlers)
   const savedAtBefore = await inWorker(
-    `return (await chrome.storage.sync.get("savedWindowPositions")).savedWindowPositions.savedAt;`
+    `return (await chrome.storage.local.get("savedWindowPositions")).savedWindowPositions.savedAt;`
   );
   await inPopup(`await refreshPositionsButtons(); document.getElementById("savePositions").click(); return true;`);
   let savedAt = savedAtBefore;
   for (let i = 0; i < 20 && savedAt === savedAtBefore; i++) {
     await sleep(250);
     savedAt = await inWorker(
-      `return (await chrome.storage.sync.get("savedWindowPositions")).savedWindowPositions.savedAt;`
+      `return (await chrome.storage.local.get("savedWindowPositions")).savedWindowPositions.savedAt;`
     );
   }
   check("popup Save button saves the positions", savedAt !== savedAtBefore, { savedAtBefore, savedAt });

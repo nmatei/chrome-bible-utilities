@@ -9,6 +9,13 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 <a href="https://paypal.me/mateinick" target="_blank"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="26"></a>
 <a href="https://github.com/sponsors/nmatei" target="_blank"><img src="https://img.shields.io/badge/Github_Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="26"></a>
 
+## 2.25.0 (soon)
+
+- [x] 🪟 **No more duplicate projection windows** — `Window 1` and `Window 2` are opened **only once** and reused, also when more pages of another app (eg. several [norless.com](https://norless.com/) output windows) project at the same time; duplicates already open are closed
+- [x] 🐛 Using the same Chrome account **on more computers** no longer makes the one that projects lose its projection windows (and open new ones)
+- [x] 🖥 **The position of the projection windows is kept on each computer** — moving a window or **Save** at home no longer changes the positions used at church; your current positions are kept
+  - the same for what **Window 1 / Window 2** display: turning `Window 2` off at home no longer turns it off at church
+
 ## 2.24.0 (2026-12-19)
 
 - [x] ✍️ **Live Text** (💬) has a **rich text editor** now: format the text with the new toolbar or with shortcuts (`CTRL + B` bold, `CTRL + I` italic, `CTRL + U` underline) — text & background **colors**, bullet / numbered **lists**, indent, clear formatting

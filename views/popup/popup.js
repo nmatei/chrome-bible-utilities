@@ -1,12 +1,12 @@
 // Toolbar popup — quick access to the most common features.
-// Self-contained extension page: reads/writes chrome.storage.sync directly and
+// Self-contained extension page: reads/writes chrome.storage directly and
 // reuses existing runtime messages. It does NOT load the bible.com content
 // scripts, so it has no dependency on the in-page #project-actions toolbar.
 
 const BIBLE_TABS_URL = ["https://www.bible.com/bible*", "https://www.bible.com/*/bible*"];
 const DEFAULT_URL = "https://www.bible.com/bible";
 
-// Display states mirror views/main/actions/settings.js:
+// Display states (views/common/display-settings.js):
 //   0 [00] none, 1 [01] parallel, 2 [10] primary, 3 [11] primary & parallel
 const DISPLAY_MODES = [
   { state: 0, label: "Off" },
@@ -20,21 +20,6 @@ let userOptions = { selected: [0, 0], slides: [{ slideName: "Main", slideDescrip
 let openStates = {};
 
 // ----- storage accessors (same shapes as settings.js) -----
-
-async function getDisplaySettings() {
-  const data = await chrome.storage.sync.get("displaySettings");
-  const settings = data.displaySettings;
-  if (typeof settings === "number") {
-    return [settings, 0];
-  } else if (Array.isArray(settings)) {
-    return settings;
-  }
-  return [3, 0];
-}
-
-async function saveDisplaySettings(settings) {
-  await chrome.storage.sync.set({ displaySettings: settings });
-}
 
 async function getUserOptions() {
   const data = await chrome.storage.sync.get("options");
@@ -373,7 +358,7 @@ function wireStaticControls() {
 // Keep the popup in sync when settings change elsewhere (an open bible.com
 // tab or another popup). The content scripts react to the same storage event.
 chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area !== "sync") return;
+  // sync: settings, local: display settings and window positions, session: ids of the open windows
   if (changes.displaySettings || changes.options) {
     [displaySettings, userOptions] = await Promise.all([getDisplaySettings(), getUserOptions()]);
     renderWindows();
