@@ -190,6 +190,8 @@ If you want to try the latest versions before they are released, or to change co
 
 ## 📋 Developers TODOs (items to improve)
 
+- [ ] document PR procedure - limit to small, focused changes with clear descriptions so I can review them efficiently.
+  - [ ] auto check in github for PRs and issues (run tests, prettier check and report status)
 - [ ] Multi slides to project content (same as live text but with multiple slides)
   - [ ] Add/Edit/Remove slides
 - [ ] 🔳 Generate a **QR code on the main projector screen** from live text (eg. project a link or verse reference as a scannable QR)
