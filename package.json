@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "0": "npm run clear && npm install",
-    "clear": "rimraf node_modules package-lock.json",
+    "clear": "rimraf node_modules",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
@@ -30,7 +30,7 @@
     "create-tag:macos": "git tag v$npm_package_version",
     "create-tag:windows": "git tag v%npm_package_version%",
     "v": "yarn version --minor --no-git-tag-version",
-    "postversion": "yarn sync-version && git add \"package.json\" && git add \"manifest.json\" && git status && yarn commit && git push origin HEAD",
+    "postversion": "yarn sync-version && git add \"package.json\" && git add \"package-lock.json\" && git add \"manifest.json\" && git status && yarn commit && git push origin HEAD",
     "commit": "run-os",
     "commit:macos": "git commit -m \"increase version to v$npm_package_version\"",
     "commit:windows": "git commit -m \"increase version to v%npm_package_version%\"",
