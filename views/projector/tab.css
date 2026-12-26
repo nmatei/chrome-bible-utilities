@@ -87,9 +87,12 @@ h6 {
   font-weight: bold;
   font-variant-caps: small-caps;
   color: var(--referenceColor);
-  text-shadow: var(--shadowOffsetX) var(--shadowOffsetY) var(--shadowBlur) var(--pageBackgroundColor),
-    1px 1px 1px var(--pageBackgroundColor), 1px -1px 1px var(--pageBackgroundColor),
-    -1px -1px 1px var(--pageBackgroundColor), -1px 1px 1px var(--pageBackgroundColor);
+  text-shadow:
+    var(--shadowOffsetX) var(--shadowOffsetY) var(--shadowBlur) var(--pageBackgroundColor),
+    1px 1px 1px var(--pageBackgroundColor),
+    1px -1px 1px var(--pageBackgroundColor),
+    -1px -1px 1px var(--pageBackgroundColor),
+    -1px 1px 1px var(--pageBackgroundColor);
   font-size: 1.2em;
   margin: 0.2em 0 0.6em 0;
 }
@@ -194,9 +197,12 @@ p.parallel.separator:not(p:first-of-type):before {
 }
 p,
 li {
-  text-shadow: var(--shadowOffsetX) var(--shadowOffsetY) var(--shadowBlur) var(--pageBackgroundColor),
-    1px 1px 1px var(--pageBackgroundColor), 1px -1px 1px var(--pageBackgroundColor),
-    -1px -1px 1px var(--pageBackgroundColor), -1px 1px 1px var(--pageBackgroundColor);
+  text-shadow:
+    var(--shadowOffsetX) var(--shadowOffsetY) var(--shadowBlur) var(--pageBackgroundColor),
+    1px 1px 1px var(--pageBackgroundColor),
+    1px -1px 1px var(--pageBackgroundColor),
+    -1px -1px 1px var(--pageBackgroundColor),
+    -1px 1px 1px var(--pageBackgroundColor);
   line-height: 1.3em;
 }
 p.verse {

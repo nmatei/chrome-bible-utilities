@@ -281,21 +281,41 @@ async function main() {
 
   console.log("\n# Paste in Add Ref's, then Enter\n");
   const pastes = [
-    ["ro", `Ioan 3:16
+    [
+      "ro",
+      `Ioan 3:16
 I Corinteni 13:4-7
-Rugăciune`, ["Ioan 3:16", "1 Corinteni 13:4-7", "Rugăciune"]],
+Rugăciune`,
+      ["Ioan 3:16", "1 Corinteni 13:4-7", "Rugăciune"]
+    ],
     ["ro", "ef 4:4, Efeseni 4:5, 7", ["Ef 4:4", "Efeseni 4:5", "Efeseni 4:7"]],
     ["en", "John 3:16, I Corinthians 13:4-7; Opening hymn", ["John 3:16", "1 Corinthians 13:4-7", "Opening hymn"]],
-    ["en", `1. Eph 4:4
-2. Romans 8:28`, ["Eph 4:4", "Romans 8:28"]],
+    [
+      "en",
+      `1. Eph 4:4
+2. Romans 8:28`,
+      ["Eph 4:4", "Romans 8:28"]
+    ],
     ["en", "II Kings 5:14", ["2 Kings 5:14"]],
     ["nkjv", "II Kings 5:14", ["II Kings 5:14"]],
-    ["nkjv", `2 Kings 5:14
-1 John 3:16`, ["II Kings 5:14", "I John 3:16"]],
-    ["uk", `Буття 1:1
-До римлян 8:28`, ["Буття 1:1", "До римлян 8:28"]],
-    ["ru", `Бытие 1:1
-От Иоанна 3:16–18`, ["Бытие 1:1", "От Иоанна 3:16-18"]]
+    [
+      "nkjv",
+      `2 Kings 5:14
+1 John 3:16`,
+      ["II Kings 5:14", "I John 3:16"]
+    ],
+    [
+      "uk",
+      `Буття 1:1
+До римлян 8:28`,
+      ["Буття 1:1", "До римлян 8:28"]
+    ],
+    [
+      "ru",
+      `Бытие 1:1
+От Иоанна 3:16–18`,
+      ["Бытие 1:1", "От Иоанна 3:16-18"]
+    ]
   ];
   let openedId = VERSIONS.ro.id;
   for (const [language, text, expected] of pastes) {
