@@ -40,17 +40,17 @@ files; `--parallel ""` skips the parallel captures.
 
 **By hand**, for a state the script doesn't cover (eg. the version popover): in Chrome on the
 page `Ctrl+S` → **Webpage, Complete** → save into `test/integration/bible.com.content/`. Save it
-*in the state you need to inspect* — the picker lists are rendered only while open, and are
+_in the state you need to inspect_ — the picker lists are rendered only while open, and are
 lazy-loaded chunks, so a closed picker is simply absent from the DOM.
 
 States worth capturing, and what each one validates:
 
-| State | Validates |
-|---|---|
-| A plain chapter | verse / label / content / chapter / note / reader selectors |
-| `?parallel=<id>` (two versions) | `parallelViewSelector`, `versionsNameSelector[1]`, `syncParallelLines` |
+| State                                                                  | Validates                                                                          |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A plain chapter                                                        | verse / label / content / chapter / note / reader selectors                        |
+| `?parallel=<id>` (two versions)                                        | `parallelViewSelector`, `versionsNameSelector[1]`, `syncParallelLines`             |
 | **Books dialog open**, wide window (books + chapter grid side by side) | `booksSelector()`, `chaptersSelector()`, `getChapterGridBook()`, `selectChapter()` |
-| Version popover open | version switching |
+| Version popover open                                                   | version switching                                                                  |
 
 One capture can cover several states at once (e.g. a `?parallel=` page saved with the Books
 dialog open covers all three rows) — which is why `SKIP` lines on the other captures are fine
@@ -87,26 +87,32 @@ For anything that can't be captured (or to confirm a fix without re-saving), pas
 DevTools on bible.com — it uses the page's own live DOM, with the Books dialog open:
 
 ```js
-["[class*=\"_bible-reader\"]", "[class*=\"_reader\"] h1", "[class*=\"_verse\"]",
- "[class*=\"_label\"]", "[class*=\"_content\"]", "[class*=\"_chapter\"]",
- ".md\\:block [class*=\"_yv-bible-text\"]",
- ".z-docked [id^=\"headlessui-popover-button\"] div",
- "[aria-haspopup=\"dialog\"]", "[aria-haspopup=\"dialog\"][aria-keyshortcuts=\"B\"]",
- "[role=\"dialog\"] li > button",
- "[role=\"dialog\"] a[href*=\"/bible/\"]"
+[
+  '[class*="_bible-reader"]',
+  '[class*="_reader"] h1',
+  '[class*="_verse"]',
+  '[class*="_label"]',
+  '[class*="_content"]',
+  '[class*="_chapter"]',
+  '.md\\:block [class*="_yv-bible-text"]',
+  '.z-docked [id^="headlessui-popover-button"] div',
+  '[aria-haspopup="dialog"]',
+  '[aria-haspopup="dialog"][aria-keyshortcuts="B"]',
+  '[role="dialog"] li > button',
+  '[role="dialog"] a[href*="/bible/"]'
 ].forEach(s => console.log(document.querySelectorAll(s).length, s));
 ```
 
 ## Where selectors live
 
-| File | What |
-|---|---|
-| `views/bibles/bible.com/selectors.js` | every selector constant and picker/navigation function |
-| `views/bibles/bible.com/selector-fallback.js` | runtime backup when the verse selectors stop matching (see below) |
-| `views/bibles/bible.com/common.js` | consumers: `getVersionsName`, `getBooks`, `getChapters`, `getTitles`, `cleanUp` |
-| `views/bibles/bible.com/overrides.css` | styling injected over bible.com (`_verse`, `_label`, `_note`, `.hide-popovers`) |
-| `views/bibles/bible.com/common-overrides.css`, `views/main/actions.css` | more rules keyed on bible.com classes |
-| `views/main/index.js` | `hasParallelView`, `findBookEl`, `bookArrowExpandAndCollapse`, `watchLocationChange`, chapter loading |
+| File                                                                    | What                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `views/bibles/bible.com/selectors.js`                                   | every selector constant and picker/navigation function                                                |
+| `views/bibles/bible.com/selector-fallback.js`                           | runtime backup when the verse selectors stop matching (see below)                                     |
+| `views/bibles/bible.com/common.js`                                      | consumers: `getVersionsName`, `getBooks`, `getChapters`, `getTitles`, `cleanUp`                       |
+| `views/bibles/bible.com/overrides.css`                                  | styling injected over bible.com (`_verse`, `_label`, `_note`, `.hide-popovers`)                       |
+| `views/bibles/bible.com/common-overrides.css`, `views/main/actions.css` | more rules keyed on bible.com classes                                                                 |
+| `views/main/index.js`                                                   | `hasParallelView`, `findBookEl`, `bookArrowExpandAndCollapse`, `watchLocationChange`, chapter loading |
 
 ## Selector rules for this repo
 
@@ -116,7 +122,7 @@ DevTools on bible.com — it uses the page's own live DOM, with the Books dialog
   depended on a layout class that could vanish; `aria-haspopup="dialog"`, `role="dialog"` and
   `<a href>` come from the component (headlessui / next/link) and are stable.
 - **Never fall back to "the first element"** when a lookup fails. `getMatchChapter` used to
-  return `chapters[0]`, which would click the wrong chapter — or the wrong *book*, once the
+  return `chapters[0]`, which would click the wrong chapter — or the wrong _book_, once the
   selector was widened. Return `null` and let the url fallback handle it.
 - Keep selectors usable from `document` — the content script has no framework state to lean on.
 
@@ -168,7 +174,7 @@ Opening a pinned reference ([`openChapter`](../../../views/bibles/bible.com/sele
    `document.body.classList.add("hide-popovers")` makes it invisible while the script works
    (`.hide-popovers .z-modal { opacity: 0 }` in `overrides.css`), then the book is clicked, the
    script waits until the chapter grid shows that book (`getChapterGridBook()` — on wide screens
-   it starts on the *current* book) and `selectChapter()` clicks the chapter link. A failed
+   it starts on the _current_ book) and `selectChapter()` clicks the chapter link. A failed
    attempt closes the dialog with an `Escape` keydown (`closeChapterPickerDialog()`).
 2. **Url + refresh, as backup.** If the title never changes, `waitNewTitles()` times out and
    `index.js` calls `loadChapter(match, true)`; the verse is selected after the reload via

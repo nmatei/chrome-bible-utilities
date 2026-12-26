@@ -6,7 +6,11 @@ import { findBookKey } from "../../views/common/utilities";
 (global as any).latinizeText = latinizeText;
 
 // Real Romanian (VDC) book cache as built by fetchVersionBooks from the bible.com API
-const booksCacheObj: { key: string; name: string; chapters: number }[] = require("./bible/version/bookCacheObj.ro.json");
+const booksCacheObj: {
+  key: string;
+  name: string;
+  chapters: number;
+}[] = require("./bible/version/bookCacheObj.ro.json");
 
 describe("findBookKey", () => {
   it("resolves an exact localized name to its USFM key", () => {

@@ -4,11 +4,11 @@
 
 `AGENTS.md` is the single source of truth for agent instructions. The other files only point here:
 
-| File | Read by |
-|---|---|
-| `AGENTS.md` | canonical — edit rules here |
-| `CLAUDE.md` | Claude Code — pointer only (`@AGENTS.md`); do not add content here |
-| `.github/copilot-instructions.md` | GitHub Copilot — pointer only; do not add content here |
+| File                              | Read by                                                            |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `AGENTS.md`                       | canonical — edit rules here                                        |
+| `CLAUDE.md`                       | Claude Code — pointer only (`@AGENTS.md`); do not add content here |
+| `.github/copilot-instructions.md` | GitHub Copilot — pointer only; do not add content here             |
 
 **When asked to update these rules or instructions, edit `AGENTS.md`** — never the pointer files, even if that is the file your tool loaded.
 
@@ -16,9 +16,9 @@
 
 Reusable agent skills are mirrored across tools. Claude Code and GitHub Copilot / VS Code use the **same `SKILL.md` format** ([VS Code agent skills](https://code.visualstudio.com/docs/agent-customization/agent-skills)), so the two files are **byte-identical**:
 
-| File | Tool |
-|---|---|
-| `.claude/skills/<name>/SKILL.md` | Claude Code |
+| File                             | Tool                     |
+| -------------------------------- | ------------------------ |
+| `.claude/skills/<name>/SKILL.md` | Claude Code              |
 | `.github/skills/<name>/SKILL.md` | GitHub Copilot / VS Code |
 
 Frontmatter requires `name` (lowercase-hyphen, must match the parent directory) and `description`. Edit either file, then `bash .claude/sync-skills.sh <path-to-edited-file>` copies it to the mirror (also run automatically by the `PostToolUse` hook). Current skills:
@@ -168,28 +168,28 @@ const debouncedHandler = debounce(async win => {
 
 Users rely on these: **don't change what an existing shortcut (or a simple click) does**. When one is added or changed, update this table, `views/common/help-content.js` (Help ❔ and popup) and `README.md`. On Mac, `CTRL` is `⌘`.
 
-| Where | Shortcut | Action |
-|---|---|---|
-| Verse number | `Click` | project only this verse |
-| Verse number | `CTRL + Click` | add / remove the verse from the selection |
-| Verse number | `Shift + Click` | select all verses between the last selection and this one |
-| Verse number, pin | `ALT + Click` | project and bring the projection window to front |
-| bible.com, projector | `Up` / `Down` | previous / next verse (`Left` / `Right` belong to bible.com: change the chapter) |
-| bible.com, projector | `ESC` | blank screen (deselect all verses) |
-| Projector | `F11` (Mac `⌃⌘F`) | fullscreen |
-| Projector | `Tab` | show the bottom bar, with the **Change Reference** input |
-| Pin 📌 | `Click` | open the chapter and project **only the first verse** of the reference |
-| Pin 📌 | `Shift + Click` / `CTRL + Click` | project the **entire** reference (`Mat 6:7-13`) |
-| Pin 📌 | right click | menu with more actions (copy, remove, save to json) |
-| Add Ref's | `Enter` | add the references (separated by `,` or `;`) |
-| Add Ref's | `Enter`, then `Enter` | project the first verse of the added reference |
-| Add Ref's, Change Reference | `Shift + Enter` | add and project the **entire** reference |
-| Add Ref's | `16`, `2-4` / `2:4`, `2 4` + `Enter` | verses of the current chapter / chapter and verse of the current book |
-| Add Ref's | paste a list | new lines, roman numbers, bullets are formatted in the input, `Enter` adds them |
-| Live Text 💬 | `CTRL + Enter` | project the text |
-| Live Text 💬 | `CTRL + B` / `I` / `U` | bold / italic / underline |
-| Live Text 💬 | `Tab` / `Shift + Tab` | indent / outdent |
-| Live Text 💬 | `[ ]`, `[x]`, `#`, `-`, `1.` + space | checklist, heading, bullet list, numbered list |
+| Where                       | Shortcut                             | Action                                                                           |
+| --------------------------- | ------------------------------------ | -------------------------------------------------------------------------------- |
+| Verse number                | `Click`                              | project only this verse                                                          |
+| Verse number                | `CTRL + Click`                       | add / remove the verse from the selection                                        |
+| Verse number                | `Shift + Click`                      | select all verses between the last selection and this one                        |
+| Verse number, pin           | `ALT + Click`                        | project and bring the projection window to front                                 |
+| bible.com, projector        | `Up` / `Down`                        | previous / next verse (`Left` / `Right` belong to bible.com: change the chapter) |
+| bible.com, projector        | `ESC`                                | blank screen (deselect all verses)                                               |
+| Projector                   | `F11` (Mac `⌃⌘F`)                    | fullscreen                                                                       |
+| Projector                   | `Tab`                                | show the bottom bar, with the **Change Reference** input                         |
+| Pin 📌                      | `Click`                              | open the chapter and project **only the first verse** of the reference           |
+| Pin 📌                      | `Shift + Click` / `CTRL + Click`     | project the **entire** reference (`Mat 6:7-13`)                                  |
+| Pin 📌                      | right click                          | menu with more actions (copy, remove, save to json)                              |
+| Add Ref's                   | `Enter`                              | add the references (separated by `,` or `;`)                                     |
+| Add Ref's                   | `Enter`, then `Enter`                | project the first verse of the added reference                                   |
+| Add Ref's, Change Reference | `Shift + Enter`                      | add and project the **entire** reference                                         |
+| Add Ref's                   | `16`, `2-4` / `2:4`, `2 4` + `Enter` | verses of the current chapter / chapter and verse of the current book            |
+| Add Ref's                   | paste a list                         | new lines, roman numbers, bullets are formatted in the input, `Enter` adds them  |
+| Live Text 💬                | `CTRL + Enter`                       | project the text                                                                 |
+| Live Text 💬                | `CTRL + B` / `I` / `U`               | bold / italic / underline                                                        |
+| Live Text 💬                | `Tab` / `Shift + Tab`                | indent / outdent                                                                 |
+| Live Text 💬                | `[ ]`, `[x]`, `#`, `-`, `1.` + space | checklist, heading, bullet list, numbered list                                   |
 
 To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Enter`, then `5-8` + `Shift + Enter`.
 
@@ -218,6 +218,7 @@ To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Ent
 - `npm run test-window-positions` (`test/integration/window-positions.mjs`): Save / Restore positions of the projection windows on the real screens — loads the extension in a temporary Chrome profile over the DevTools protocol, needs 2+ connected screens, moves windows for ~2 min (not run by `npm test`)
 - `npm run test-pins` (`test/integration/pin-references.mjs`): pins translated when the version changes (ro, en NIV / NKJV, uk, ru), paste in Add Ref's, click / Shift + Click — real extension in a temporary Chrome profile, on a minimal bible.com page, book names live from the bible.com API. `SLOW=1` to follow it on the screen (not run by `npm test`)
 - `npm run update-test-books`: refresh `test/unit/bible/version/bookCacheObj.{ro,en,en-NKJV,uk,ru}.json` (real book names, used only by unit tests)
+- **PR checks** (`.github/workflows/pr.yml`): every pull request runs `npm run format:check` and `npm test` and posts the result as one comment on the PR; run `npm run format` before pushing
 - **Mock Objects**: Chrome APIs mocked for testing
 - **Bible Mappings**: Translation accuracy tests
 

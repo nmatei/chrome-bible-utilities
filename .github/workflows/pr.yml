@@ -1,0 +1,95 @@
+name: PR checks
+
+# Every pull request runs formatting and unit tests.
+# Each check runs through .github/scripts/ci/run-check.cjs, which records its outcome; the report
+# job then posts one comment on the PR (edited in place on every push) listing every check and
+# what failed. Unit tests still run after formatting fails, so the comment is complete.
+# "PR checks result" is the single check to make required in the branch ruleset.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  REPORT_DIR: ${{ github.workspace }}/.ci-report
+
+jobs:
+  checks:
+    name: Formatting, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          # package-lock.json is not committed
+          cache-dependency-path: package.json
+      - name: Install dependencies
+        # postinstall (copy-libs) has no Linux variant; the tests use the committed libraries.
+        run: npm install --ignore-scripts
+      - name: Formatting
+        run: node .github/scripts/ci/run-check.cjs "Formatting (prettier --check; fix with npm run format)" -- npm run format:check
+      - name: Unit tests
+        if: success() || failure()
+        run: node .github/scripts/ci/run-check.cjs "Unit tests (npm test)" -- npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-checks
+          path: .ci-report/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # The single gate to make required on the ruleset: it fails when any check failed.
+  report:
+    name: PR checks result
+    needs: [checks]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts/ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: report-*
+          path: ${{ runner.temp }}/records
+      - name: Build the comment
+        id: build
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: >
+          node .github/scripts/ci/report.cjs "$RUNNER_TEMP/records"
+          checks=${{ needs.checks.result }}
+          > "$RUNNER_TEMP/comment.md" && cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Post or update the comment
+        # A PR from a fork gets a read-only token; the job summary above still has it.
+        continue-on-error: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pr-checks-report -->"))) | .id' | head -1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
+      - name: Block the merge if needed
+        if: steps.build.outputs.blocked == 'true'
+        run: |
+          echo "::error::PR checks failed. See the PR comment."
+          exit 1

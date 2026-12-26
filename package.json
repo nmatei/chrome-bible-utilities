@@ -6,6 +6,8 @@
   "scripts": {
     "0": "npm run clear && npm install",
     "clear": "rimraf node_modules package-lock.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "jest",
     "capture-pages": "node scripts/capture-bible-pages.mjs",
     "check-selectors": "node scripts/check-selectors.mjs",
@@ -64,6 +66,7 @@
     "browser-sync": "^3.0.4",
     "jest-environment-jsdom": "^30.5.2",
     "jsdom": "^30.1.3",
+    "prettier": "^3.10.3",
     "run-script-os": "^1.1.6",
     "ts-jest": "^29.4.15"
   }

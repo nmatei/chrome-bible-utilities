@@ -9,7 +9,11 @@ import { makePinItem, displayPinText, isPinReference, pinKey } from "../../views
 (global as any).getVerseStr = getVerseStr;
 
 // Real Romanian (VDC) book cache as built by fetchVersionBooks from the bible.com API
-const booksCacheObj: { key: string; name: string; chapters: number }[] = require("./bible/version/bookCacheObj.ro.json");
+const booksCacheObj: {
+  key: string;
+  name: string;
+  chapters: number;
+}[] = require("./bible/version/bookCacheObj.ro.json");
 
 // A second-language cache: same USFM keys, different localized names (e.g. Russian).
 const ruCacheObj = [
