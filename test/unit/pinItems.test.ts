@@ -9,7 +9,7 @@ import { makePinItem, displayPinText, isPinReference, pinKey } from "../../views
 (global as any).getVerseStr = getVerseStr;
 
 // Real Romanian (VDC) book cache as built by fetchVersionBooks from the bible.com API
-const booksCacheObj: { key: string; name: string; chapters: number }[] = require("./bookCacheObj.ro.json");
+const booksCacheObj: { key: string; name: string; chapters: number }[] = require("./bible/version/bookCacheObj.ro.json");
 
 // A second-language cache: same USFM keys, different localized names (e.g. Russian).
 const ruCacheObj = [
@@ -62,6 +62,39 @@ describe("displayPinText", () => {
   it("returns the raw text for custom pins", () => {
     expect(displayPinText({ text: "🙏 Prayer" }, ruCacheObj)).toBe("🙏 Prayer");
   });
+});
+
+describe("pins follow the language of the opened version", () => {
+  // Real books of bible.com versions (npm run update-test-books)
+  const books: Record<string, any[]> = {
+    ro: booksCacheObj,
+    en: require("./bible/version/bookCacheObj.en.json"),
+    uk: require("./bible/version/bookCacheObj.uk.json"),
+    ru: require("./bible/version/bookCacheObj.ru.json")
+  };
+
+  const cases = [
+    { ro: "Ioan 3:16", en: "John 3:16", uk: "Вiд Iвана 3:16", ru: "От Иоанна 3:16" },
+    { ro: "Geneza 1:1-3", en: "Genesis 1:1-3", uk: "Буття 1:1-3", ru: "Бытие 1:1-3" },
+    { ro: "Rom 8:28", en: "Rom 8:28", uk: "До римлян 8:28", ru: "Послание римлянам 8:28" },
+    { ro: "Ef 4:4", en: "Ephesians 4:4", uk: "До ефесян 4:4", ru: "Послание эфесянам 4:4" }
+  ];
+
+  test.each(cases)("$ro -> $en -> $uk -> $ru", expected => {
+    const pin = makePinItem(expected.ro, booksCacheObj);
+    ["en", "uk", "ru", "ro"].forEach(language => {
+      // back in Romanian it is shown as the user wrote it
+      expect(displayPinText(pin, books[language])).toBe((expected as any)[language]);
+    });
+  });
+});
+
+test("the number of the book follows the version (2 Kings / II Kings)", () => {
+  const en = require("./bible/version/bookCacheObj.en.json");
+  const nkjv = require("./bible/version/bookCacheObj.en-NKJV.json");
+  const pin = makePinItem("2 Kings 5:14", en);
+  expect(displayPinText(pin, nkjv)).toBe("II Kings 5:14");
+  expect(displayPinText(makePinItem("II Kings 5:14", nkjv), en)).toBe("2 Kings 5:14");
 });
 
 describe("isPinReference", () => {

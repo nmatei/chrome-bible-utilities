@@ -145,15 +145,32 @@ function splitVerses(verses) {
     .filter(v => v);
 }
 
-function findBookText(book, booksCache) {
+/**
+ * Find a book by a partial name, ignoring case and diacritics: the names that start with the text
+ *   come first ("Eph" -> Ephesians, not Zephaniah), then the ones that contain it ("cor" -> 1 Corinteni).
+ * @template T
+ * @param {T[]} items
+ * @param {String} book - full or partial name, in the language of the items
+ * @param {(item: T) => String|undefined} getName
+ * @returns {T|undefined}
+ */
+function findByBookName(items, book, getName) {
   book = latinizeText(book.toLowerCase());
-  return booksCache.find(e => latinizeText(e.toLowerCase()).includes(book));
+  const names = items.map(item => latinizeText((getName(item) || "").toLowerCase()));
+  let index = names.findIndex(name => name.startsWith(book));
+  if (index === -1) {
+    index = names.findIndex(name => name.includes(book));
+  }
+  return items[index];
+}
+
+function findBookText(book, booksCache) {
+  return findByBookName(booksCache, book, name => name);
 }
 
 // Resolve a localized/partial book name to its entry in the books cache.
 function findBook(book, booksCacheObj) {
-  book = latinizeText(book.toLowerCase());
-  return booksCacheObj.find(e => e.name && latinizeText(e.name.toLowerCase()).includes(book));
+  return findByBookName(booksCacheObj, book, e => e.name);
 }
 
 // Resolve a localized/partial book name to its USFM url key (e.g. "ioan" -> "JHN").
@@ -167,7 +184,7 @@ function findBookKey(book, booksCacheObj) {
  *   Matei 28 instead of a url that does not exist (eg. .../MAT.44.VDC).
  * @param {String} book - book name in the current language
  * @param {Number|String} chapter - chapter as written in the reference
- * @param {Array} booksCacheObj - books of the loaded version
+ * @param {BibleBook[]} booksCacheObj - books of the loaded version
  * @returns {Number|String} chapter - unchanged when the book or its chapter count is unknown,
  *   eg. the cache was scraped from the book popover, which only has names
  */
@@ -272,6 +289,8 @@ function fixSplitedRefereces(verses) {
   // search book name from preview reference (first available)
 
   let lastBookReference = null;
+  // verses only ("18") continue the reference right before them, not one before a custom text
+  let afterReference = false;
 
   return verses.map(v => {
     // Check if the verse has a book name reference
@@ -280,16 +299,87 @@ function fixSplitedRefereces(verses) {
     // If this is a full reference with a book name, remember it and return as is
     if (match && match.book) {
       lastBookReference = match;
+      afterReference = true;
       return v;
     }
 
     // If it's just a chapter:verse format (no book name), use the last book reference
     if (lastBookReference && searchChapterNrRegExp.test(v)) {
-      return `${lastBookReference.book} ${v}`;
+      const reference = `${lastBookReference.book} ${v}`;
+      lastBookReference = getVerseInfo(reference);
+      afterReference = true;
+      return reference;
     }
 
+    // "John 3:16, 18" -> "John 3:18", but "Ps 23, 24" (no verses) -> "Ps 24"
+    if (afterReference && searchVersesNrsRegExp.test(v)) {
+      const { book, chapter, verse } = lastBookReference;
+      return verse ? `${book} ${chapter}:${v}` : `${book} ${v}`;
+    }
+
+    afterReference = false;
     return v;
   });
+}
+
+const listBulletRegExp = /^[•·▪*-]\s+/;
+const listNumberRegExp = /^(\d+)[.)]\s+/;
+// number of a book: 1-3 or I-III (latin or cyrillic letters), followed by its name
+const bookNumberRegExp = /^([1-3]|[IІ]{1,3})\s+(?=\p{L})/iu;
+
+function isBookReference(text, booksCacheObj) {
+  const match = getVerseInfo(text);
+  return !!(match && findBookKey(match.book, booksCacheObj));
+}
+
+/**
+ * Write the number of a book as the loaded version does, some use "2 Kings" (NIV), others
+ *   "II Kings" (NKJV) or "2. Könige" (German).
+ * @param {String} text - reference, eg. "II Kings 5:14"
+ * @param {BibleBook[]} booksCacheObj - books of the loaded version
+ * @returns {String} text - unchanged when its book is already found or there is no such book
+ */
+function adaptBookNumber(text, booksCacheObj) {
+  const match = text.match(bookNumberRegExp);
+  if (!match || isBookReference(text, booksCacheObj)) {
+    return text;
+  }
+  const number = parseInt(match[1]) || match[1].length;
+  const name = text.substring(match[0].length);
+  return (
+    [`${number}`, "I".repeat(number), `${number}.`]
+      .map(prefix => `${prefix} ${name}`)
+      .find(reference => isBookReference(reference, booksCacheObj)) || text
+  );
+}
+
+/**
+ * Format a pasted list of references as one line for the "Add Ref's" input, which would
+ *   otherwise drop the new lines ("John 3:16Romans 8:28").
+ * Book names stay in the user's language, short or long as they were written.
+ * Text that is not a reference is kept.
+ * @param {String} text - separated by new lines, [ , ] or [ ; ]
+ * @param {BibleBook[]} booksCacheObj - books of the loaded version
+ * @returns {String} references separated by "; "
+ */
+function formatPastedReferences(text, booksCacheObj) {
+  let lines = normalizeDashes(text)
+    .split(/[\r\n]+/)
+    .map(line => line.replace(multiSpaceRegExp, " ").trim().replace(listBulletRegExp, ""))
+    .filter(Boolean);
+
+  // numbered list (1. 2. 3.), but not numbered books (eg. German "1. Mose 3", "2. Mose 4")
+  const numbered = lines.length > 1 && lines.every((line, i) => line.match(listNumberRegExp)?.[1] === `${i + 1}`);
+  if (numbered && !lines.every(line => isBookReference(splitVerses(line)[0] || "", booksCacheObj))) {
+    lines = lines.map(line => line.replace(listNumberRegExp, ""));
+  }
+
+  const booksCache = booksCacheObj.map(b => b.name);
+  const references = lines
+    .flatMap(splitVerses)
+    .map(v => adaptBookNumber(v, booksCacheObj))
+    .map(v => (isBookReference(v, booksCacheObj) ? improveReference(v, booksCache) : v));
+  return fixSplitedRefereces(references).join("; ");
 }
 
 function initShiftKeyEvents() {
@@ -516,6 +606,8 @@ if (typeof module === "object" && typeof module.exports === "object") {
     isPinReference,
     pinKey,
     fixSplitedRefereces,
+    adaptBookNumber,
+    formatPastedReferences,
     searchVersesNrsRegExp,
     searchChapterNrRegExp,
     getSafeFrameUrl,

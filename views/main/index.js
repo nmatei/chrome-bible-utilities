@@ -1,7 +1,12 @@
 //let selectedVerses = {};
 let selectedVersesNr = [];
 let focusChapter = null;
+/**
+ * Books of the loaded (primary) version, in its language. Rebuilt when the version changes (cacheBooks).
+ * @type {BibleBook[]} see the fields in views/bibles/bible.com/common.js
+ */
 let booksCacheObj = [];
+/** @type {String[]} only the names from booksCacheObj */
 let booksCache = [];
 
 // true once a page load started (other chapter url / reload) - from that point the stored
@@ -706,9 +711,7 @@ function showDisplayReconnectedToast() {
 }
 
 function findBookEl(book) {
-  const bookListItems = getBooks();
-  book = latinizeText(book.toLowerCase());
-  return bookListItems.find(e => latinizeText(e.innerText.toLowerCase()).includes(book));
+  return findByBookName(getBooks(), book, e => e.innerText);
 }
 
 async function bookArrowExpandAndCollapse() {

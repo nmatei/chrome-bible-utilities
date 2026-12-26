@@ -40,6 +40,23 @@ function cleanUp(parent) {
   });
 }
 
+/**
+ * A book of the loaded bible.com version, named in the language of that version.
+ * @typedef {Object} BibleBook
+ * @property {string} [key] - USFM code, the same in all languages (eg. "JHN")
+ * @property {string} name - full name (eg. "Ioan", "John", "От Иоанна")
+ * @property {string} [abbreviation] - short name from bible.com, can end with "." or be
+ *   the same as the name (eg. "Gen.", "Ин."); not used yet
+ * @property {number} [chapters] - number of chapters
+ *
+ * Only `name` is set when the books API fails and the books are read from the page (see cacheBooks).
+ */
+
+/**
+ * Books of a bible.com version (see booksCacheObj)
+ * @param {Number|String} primary - version id
+ * @returns {Promise<BibleBook[]>}
+ */
 async function fetchVersionBooks(primary) {
   const baseUrl = `https://nodejs.bible.com/api/bible/version/3.1?id=${primary}`;
   const response = await fetch(baseUrl);
@@ -47,6 +64,7 @@ async function fetchVersionBooks(primary) {
   return (json.books || []).map(b => ({
     key: b.usfm,
     name: b.human,
+    abbreviation: b.abbreviation,
     chapters: b.chapters.length
   }));
 }

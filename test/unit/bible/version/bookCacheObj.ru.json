@@ -1,0 +1,398 @@
+[
+  {
+    "key": "GEN",
+    "name": "Бытие",
+    "abbreviation": "Быт.",
+    "chapters": 51
+  },
+  {
+    "key": "EXO",
+    "name": "Исход",
+    "abbreviation": "Исх.",
+    "chapters": 41
+  },
+  {
+    "key": "LEV",
+    "name": "Левит",
+    "abbreviation": "Лев.",
+    "chapters": 28
+  },
+  {
+    "key": "NUM",
+    "name": "Числа",
+    "abbreviation": "Чис.",
+    "chapters": 37
+  },
+  {
+    "key": "DEU",
+    "name": "Второзаконие",
+    "abbreviation": "Втор.",
+    "chapters": 35
+  },
+  {
+    "key": "JOS",
+    "name": "Иисус Навин",
+    "abbreviation": "Нав.",
+    "chapters": 25
+  },
+  {
+    "key": "JDG",
+    "name": "Судьи",
+    "abbreviation": "Суд.",
+    "chapters": 22
+  },
+  {
+    "key": "RUT",
+    "name": "Руфь",
+    "abbreviation": "Руфь",
+    "chapters": 5
+  },
+  {
+    "key": "1SA",
+    "name": "1-я книга Царств",
+    "abbreviation": "1~Цар.",
+    "chapters": 32
+  },
+  {
+    "key": "2SA",
+    "name": "2-я книга Царств",
+    "abbreviation": "2~Цар.",
+    "chapters": 25
+  },
+  {
+    "key": "1KI",
+    "name": "3-я книга Царств",
+    "abbreviation": "3~Цар.",
+    "chapters": 23
+  },
+  {
+    "key": "2KI",
+    "name": "4-я книга Царств",
+    "abbreviation": "4~Цар.",
+    "chapters": 26
+  },
+  {
+    "key": "1CH",
+    "name": "1-я книга Паралипоменон",
+    "abbreviation": "1~Пар.",
+    "chapters": 30
+  },
+  {
+    "key": "2CH",
+    "name": "2-я книга Паралипоменон",
+    "abbreviation": "2~Пар.",
+    "chapters": 37
+  },
+  {
+    "key": "EZR",
+    "name": "Ездра",
+    "abbreviation": "Езд.",
+    "chapters": 11
+  },
+  {
+    "key": "NEH",
+    "name": "Неемия",
+    "abbreviation": "Неем.",
+    "chapters": 14
+  },
+  {
+    "key": "EST",
+    "name": "Есфирь",
+    "abbreviation": "Есф.",
+    "chapters": 11
+  },
+  {
+    "key": "JOB",
+    "name": "Иов",
+    "abbreviation": "Иов",
+    "chapters": 43
+  },
+  {
+    "key": "PSA",
+    "name": "Псалтирь",
+    "abbreviation": "Пс.",
+    "chapters": 151
+  },
+  {
+    "key": "PRO",
+    "name": "Притчи",
+    "abbreviation": "Прит.",
+    "chapters": 32
+  },
+  {
+    "key": "ECC",
+    "name": "Екклесиаст",
+    "abbreviation": "Еккл.",
+    "chapters": 13
+  },
+  {
+    "key": "SNG",
+    "name": "Песнь песней",
+    "abbreviation": "Песн.",
+    "chapters": 9
+  },
+  {
+    "key": "ISA",
+    "name": "Исаия",
+    "abbreviation": "Ис.",
+    "chapters": 67
+  },
+  {
+    "key": "JER",
+    "name": "Иеремия",
+    "abbreviation": "Иер.",
+    "chapters": 53
+  },
+  {
+    "key": "LAM",
+    "name": "Плач Иеремии",
+    "abbreviation": "Плач",
+    "chapters": 6
+  },
+  {
+    "key": "EZK",
+    "name": "Иезекииль",
+    "abbreviation": "Иез.",
+    "chapters": 49
+  },
+  {
+    "key": "DAN",
+    "name": "Даниил",
+    "abbreviation": "Дан.",
+    "chapters": 13
+  },
+  {
+    "key": "HOS",
+    "name": "Осия",
+    "abbreviation": "Ос.",
+    "chapters": 15
+  },
+  {
+    "key": "JOL",
+    "name": "Иоиль",
+    "abbreviation": "Иоиль",
+    "chapters": 4
+  },
+  {
+    "key": "AMO",
+    "name": "Амос",
+    "abbreviation": "Ам.",
+    "chapters": 10
+  },
+  {
+    "key": "OBA",
+    "name": "Авдий",
+    "abbreviation": "Авд.",
+    "chapters": 2
+  },
+  {
+    "key": "JON",
+    "name": "Иона",
+    "abbreviation": "Иона",
+    "chapters": 5
+  },
+  {
+    "key": "MIC",
+    "name": "Михей",
+    "abbreviation": "Мих.",
+    "chapters": 8
+  },
+  {
+    "key": "NAM",
+    "name": "Наум",
+    "abbreviation": "Наум",
+    "chapters": 4
+  },
+  {
+    "key": "HAB",
+    "name": "Аввакум",
+    "abbreviation": "Авв.",
+    "chapters": 4
+  },
+  {
+    "key": "ZEP",
+    "name": "Софония",
+    "abbreviation": "Соф.",
+    "chapters": 4
+  },
+  {
+    "key": "HAG",
+    "name": "Аггей",
+    "abbreviation": "Агг.",
+    "chapters": 3
+  },
+  {
+    "key": "ZEC",
+    "name": "Захария",
+    "abbreviation": "Зах.",
+    "chapters": 15
+  },
+  {
+    "key": "MAL",
+    "name": "Малахия",
+    "abbreviation": "Мал.",
+    "chapters": 5
+  },
+  {
+    "key": "MAT",
+    "name": "От Матфея",
+    "abbreviation": "Мат.",
+    "chapters": 29
+  },
+  {
+    "key": "MRK",
+    "name": "От Марка",
+    "abbreviation": "Мк.",
+    "chapters": 17
+  },
+  {
+    "key": "LUK",
+    "name": "От Луки",
+    "abbreviation": "Лк.",
+    "chapters": 25
+  },
+  {
+    "key": "JHN",
+    "name": "От Иоанна",
+    "abbreviation": "Ин.",
+    "chapters": 22
+  },
+  {
+    "key": "ACT",
+    "name": "Деяния",
+    "abbreviation": "Деян.",
+    "chapters": 29
+  },
+  {
+    "key": "JAS",
+    "name": "Послание Иакова",
+    "abbreviation": "Иак.",
+    "chapters": 6
+  },
+  {
+    "key": "1PE",
+    "name": "1-е посл. Петра",
+    "abbreviation": "1~Пет.",
+    "chapters": 6
+  },
+  {
+    "key": "2PE",
+    "name": "2-е посл. Петра",
+    "abbreviation": "2~Пет.",
+    "chapters": 4
+  },
+  {
+    "key": "1JN",
+    "name": "1-е посл. Иоанна",
+    "abbreviation": "1~Ин.",
+    "chapters": 6
+  },
+  {
+    "key": "2JN",
+    "name": "2-е посл. Иоанна",
+    "abbreviation": "2~Ин.",
+    "chapters": 2
+  },
+  {
+    "key": "3JN",
+    "name": "3-е посл. Иоанна",
+    "abbreviation": "3~Ин.",
+    "chapters": 2
+  },
+  {
+    "key": "JUD",
+    "name": "Послание Иуды",
+    "abbreviation": "Иуд.",
+    "chapters": 2
+  },
+  {
+    "key": "ROM",
+    "name": "Послание римлянам",
+    "abbreviation": "Рим.",
+    "chapters": 17
+  },
+  {
+    "key": "1CO",
+    "name": "1-е посл. коринфянам",
+    "abbreviation": "1~Кор.",
+    "chapters": 17
+  },
+  {
+    "key": "2CO",
+    "name": "2-е посл. коринфянам",
+    "abbreviation": "2~Кор.",
+    "chapters": 14
+  },
+  {
+    "key": "GAL",
+    "name": "Послание галатам",
+    "abbreviation": "Гал.",
+    "chapters": 7
+  },
+  {
+    "key": "EPH",
+    "name": "Послание эфесянам",
+    "abbreviation": "Эф.",
+    "chapters": 7
+  },
+  {
+    "key": "PHP",
+    "name": "Послание филиппийцам",
+    "abbreviation": "Флп.",
+    "chapters": 5
+  },
+  {
+    "key": "COL",
+    "name": "Послание колоссянам",
+    "abbreviation": "Кол.",
+    "chapters": 5
+  },
+  {
+    "key": "1TH",
+    "name": "1-е посл. фессалоникийцам",
+    "abbreviation": "1~Фес.",
+    "chapters": 6
+  },
+  {
+    "key": "2TH",
+    "name": "2-е посл. фессалоникийцам",
+    "abbreviation": "2~Фес.",
+    "chapters": 4
+  },
+  {
+    "key": "1TI",
+    "name": "1-е посл. Тимофею",
+    "abbreviation": "1~Тим.",
+    "chapters": 7
+  },
+  {
+    "key": "2TI",
+    "name": "2-е посл. Тимофею",
+    "abbreviation": "2~Тим.",
+    "chapters": 5
+  },
+  {
+    "key": "TIT",
+    "name": "Послание Титу",
+    "abbreviation": "Тит",
+    "chapters": 4
+  },
+  {
+    "key": "PHM",
+    "name": "Послание Филимону",
+    "abbreviation": "Флм.",
+    "chapters": 2
+  },
+  {
+    "key": "HEB",
+    "name": "Послание евреям",
+    "abbreviation": "Евр.",
+    "chapters": 14
+  },
+  {
+    "key": "REV",
+    "name": "Откровение",
+    "abbreviation": "Откр.",
+    "chapters": 23
+  }
+]

@@ -1,0 +1,398 @@
+[
+  {
+    "key": "GEN",
+    "name": "Genesis",
+    "abbreviation": "Gen.",
+    "chapters": 51
+  },
+  {
+    "key": "EXO",
+    "name": "Exodus",
+    "abbreviation": "Exodus",
+    "chapters": 41
+  },
+  {
+    "key": "LEV",
+    "name": "Leviticus",
+    "abbreviation": "Lev.",
+    "chapters": 28
+  },
+  {
+    "key": "NUM",
+    "name": "Numbers",
+    "abbreviation": "Num.",
+    "chapters": 37
+  },
+  {
+    "key": "DEU",
+    "name": "Deuteronomy",
+    "abbreviation": "Deut.",
+    "chapters": 35
+  },
+  {
+    "key": "JOS",
+    "name": "Joshua",
+    "abbreviation": "Joshua",
+    "chapters": 25
+  },
+  {
+    "key": "JDG",
+    "name": "Judges",
+    "abbreviation": "Judges",
+    "chapters": 22
+  },
+  {
+    "key": "RUT",
+    "name": "Ruth",
+    "abbreviation": "Ruth",
+    "chapters": 5
+  },
+  {
+    "key": "1SA",
+    "name": "1 Samuel",
+    "abbreviation": "1 Samuel",
+    "chapters": 32
+  },
+  {
+    "key": "2SA",
+    "name": "2 Samuel",
+    "abbreviation": "2 Samuel",
+    "chapters": 25
+  },
+  {
+    "key": "1KI",
+    "name": "1 Kings",
+    "abbreviation": "1 Kings",
+    "chapters": 23
+  },
+  {
+    "key": "2KI",
+    "name": "2 Kings",
+    "abbreviation": "2 Kings",
+    "chapters": 26
+  },
+  {
+    "key": "1CH",
+    "name": "1 Chronicles",
+    "abbreviation": "1 Chron.",
+    "chapters": 30
+  },
+  {
+    "key": "2CH",
+    "name": "2 Chronicles",
+    "abbreviation": "2 Chron.",
+    "chapters": 37
+  },
+  {
+    "key": "EZR",
+    "name": "Ezra",
+    "abbreviation": "Ezra",
+    "chapters": 11
+  },
+  {
+    "key": "NEH",
+    "name": "Nehemiah",
+    "abbreviation": "Neh.",
+    "chapters": 14
+  },
+  {
+    "key": "EST",
+    "name": "Esther",
+    "abbreviation": "Esther",
+    "chapters": 11
+  },
+  {
+    "key": "JOB",
+    "name": "Job",
+    "abbreviation": "Job",
+    "chapters": 43
+  },
+  {
+    "key": "PSA",
+    "name": "Psalms",
+    "abbreviation": "Psalm",
+    "chapters": 151
+  },
+  {
+    "key": "PRO",
+    "name": "Proverbs",
+    "abbreviation": "Prov.",
+    "chapters": 32
+  },
+  {
+    "key": "ECC",
+    "name": "Ecclesiastes",
+    "abbreviation": "Eccles.",
+    "chapters": 13
+  },
+  {
+    "key": "SNG",
+    "name": "Song of Songs",
+    "abbreviation": "Song of Songs",
+    "chapters": 9
+  },
+  {
+    "key": "ISA",
+    "name": "Isaiah",
+    "abbreviation": "Isaiah",
+    "chapters": 67
+  },
+  {
+    "key": "JER",
+    "name": "Jeremiah",
+    "abbreviation": "Jer.",
+    "chapters": 53
+  },
+  {
+    "key": "LAM",
+    "name": "Lamentations",
+    "abbreviation": "Lamentations",
+    "chapters": 6
+  },
+  {
+    "key": "EZK",
+    "name": "Ezekiel",
+    "abbreviation": "Ezek.",
+    "chapters": 49
+  },
+  {
+    "key": "DAN",
+    "name": "Daniel",
+    "abbreviation": "Daniel",
+    "chapters": 13
+  },
+  {
+    "key": "HOS",
+    "name": "Hosea",
+    "abbreviation": "Hosea",
+    "chapters": 15
+  },
+  {
+    "key": "JOL",
+    "name": "Joel",
+    "abbreviation": "Joel",
+    "chapters": 4
+  },
+  {
+    "key": "AMO",
+    "name": "Amos",
+    "abbreviation": "Amos",
+    "chapters": 10
+  },
+  {
+    "key": "OBA",
+    "name": "Obadiah",
+    "abbreviation": "Obadiah",
+    "chapters": 2
+  },
+  {
+    "key": "JON",
+    "name": "Jonah",
+    "abbreviation": "Jonah",
+    "chapters": 5
+  },
+  {
+    "key": "MIC",
+    "name": "Micah",
+    "abbreviation": "Micah",
+    "chapters": 8
+  },
+  {
+    "key": "NAM",
+    "name": "Nahum",
+    "abbreviation": "Nahum",
+    "chapters": 4
+  },
+  {
+    "key": "HAB",
+    "name": "Habakkuk",
+    "abbreviation": "Hab.",
+    "chapters": 4
+  },
+  {
+    "key": "ZEP",
+    "name": "Zephaniah",
+    "abbreviation": "Zephaniah",
+    "chapters": 4
+  },
+  {
+    "key": "HAG",
+    "name": "Haggai",
+    "abbreviation": "Haggai",
+    "chapters": 3
+  },
+  {
+    "key": "ZEC",
+    "name": "Zechariah",
+    "abbreviation": "Zech.",
+    "chapters": 15
+  },
+  {
+    "key": "MAL",
+    "name": "Malachi",
+    "abbreviation": "Mal.",
+    "chapters": 5
+  },
+  {
+    "key": "MAT",
+    "name": "Matthew",
+    "abbreviation": "Matt.",
+    "chapters": 29
+  },
+  {
+    "key": "MRK",
+    "name": "Mark",
+    "abbreviation": "Mark",
+    "chapters": 17
+  },
+  {
+    "key": "LUK",
+    "name": "Luke",
+    "abbreviation": "Luke",
+    "chapters": 25
+  },
+  {
+    "key": "JHN",
+    "name": "John",
+    "abbreviation": "John",
+    "chapters": 22
+  },
+  {
+    "key": "ACT",
+    "name": "Acts",
+    "abbreviation": "Acts",
+    "chapters": 29
+  },
+  {
+    "key": "ROM",
+    "name": "Romans",
+    "abbreviation": "Romans",
+    "chapters": 17
+  },
+  {
+    "key": "1CO",
+    "name": "1 Corinthians",
+    "abbreviation": "1 Cor.",
+    "chapters": 17
+  },
+  {
+    "key": "2CO",
+    "name": "2 Corinthians",
+    "abbreviation": "2 Cor.",
+    "chapters": 14
+  },
+  {
+    "key": "GAL",
+    "name": "Galatians",
+    "abbreviation": "Galatians",
+    "chapters": 7
+  },
+  {
+    "key": "EPH",
+    "name": "Ephesians",
+    "abbreviation": "Ephesians",
+    "chapters": 7
+  },
+  {
+    "key": "PHP",
+    "name": "Philippians",
+    "abbreviation": "Phil.",
+    "chapters": 5
+  },
+  {
+    "key": "COL",
+    "name": "Colossians",
+    "abbreviation": "Colossians",
+    "chapters": 5
+  },
+  {
+    "key": "1TH",
+    "name": "1 Thessalonians",
+    "abbreviation": "1 Thes.",
+    "chapters": 6
+  },
+  {
+    "key": "2TH",
+    "name": "2 Thessalonians",
+    "abbreviation": "2 Thes.",
+    "chapters": 4
+  },
+  {
+    "key": "1TI",
+    "name": "1 Timothy",
+    "abbreviation": "1 Tim.",
+    "chapters": 7
+  },
+  {
+    "key": "2TI",
+    "name": "2 Timothy",
+    "abbreviation": "2 Tim.",
+    "chapters": 5
+  },
+  {
+    "key": "TIT",
+    "name": "Titus",
+    "abbreviation": "Titus",
+    "chapters": 4
+  },
+  {
+    "key": "PHM",
+    "name": "Philemon",
+    "abbreviation": "Philemon",
+    "chapters": 2
+  },
+  {
+    "key": "HEB",
+    "name": "Hebrews",
+    "abbreviation": "Heb.",
+    "chapters": 14
+  },
+  {
+    "key": "JAS",
+    "name": "James",
+    "abbreviation": "James",
+    "chapters": 6
+  },
+  {
+    "key": "1PE",
+    "name": "1 Peter",
+    "abbreviation": "1 Peter",
+    "chapters": 6
+  },
+  {
+    "key": "2PE",
+    "name": "2 Peter",
+    "abbreviation": "2 Peter",
+    "chapters": 4
+  },
+  {
+    "key": "1JN",
+    "name": "1 John",
+    "abbreviation": "1 John",
+    "chapters": 6
+  },
+  {
+    "key": "2JN",
+    "name": "2 John",
+    "abbreviation": "2 John",
+    "chapters": 2
+  },
+  {
+    "key": "3JN",
+    "name": "3 John",
+    "abbreviation": "3 John",
+    "chapters": 2
+  },
+  {
+    "key": "JUD",
+    "name": "Jude",
+    "abbreviation": "Jude",
+    "chapters": 2
+  },
+  {
+    "key": "REV",
+    "name": "Revelation",
+    "abbreviation": "Revelation",
+    "chapters": 23
+  }
+]

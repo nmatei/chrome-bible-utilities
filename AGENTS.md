@@ -159,10 +159,47 @@ const debouncedHandler = debounce(async win => {
 
 ### Projection Features
 
-- **Keyboard Navigation**: Arrow keys for verse navigation
+- **Keyboard Navigation**: Up / Down arrows for verse navigation
 - **Multi-select**: Ctrl+Click, Shift+Click for ranges
 - **Fullscreen**: F11 for projection mode
 - **Blank Screen**: ESC to hide content
+
+### Shortcuts
+
+Users rely on these: **don't change what an existing shortcut (or a simple click) does**. When one is added or changed, update this table, `views/common/help-content.js` (Help ❔ and popup) and `README.md`. On Mac, `CTRL` is `⌘`.
+
+| Where | Shortcut | Action |
+|---|---|---|
+| Verse number | `Click` | project only this verse |
+| Verse number | `CTRL + Click` | add / remove the verse from the selection |
+| Verse number | `Shift + Click` | select all verses between the last selection and this one |
+| Verse number, pin | `ALT + Click` | project and bring the projection window to front |
+| bible.com, projector | `Up` / `Down` | previous / next verse (`Left` / `Right` belong to bible.com: change the chapter) |
+| bible.com, projector | `ESC` | blank screen (deselect all verses) |
+| Projector | `F11` (Mac `⌃⌘F`) | fullscreen |
+| Projector | `Tab` | show the bottom bar, with the **Change Reference** input |
+| Pin 📌 | `Click` | open the chapter and project **only the first verse** of the reference |
+| Pin 📌 | `Shift + Click` / `CTRL + Click` | project the **entire** reference (`Mat 6:7-13`) |
+| Pin 📌 | right click | menu with more actions (copy, remove, save to json) |
+| Add Ref's | `Enter` | add the references (separated by `,` or `;`) |
+| Add Ref's | `Enter`, then `Enter` | project the first verse of the added reference |
+| Add Ref's, Change Reference | `Shift + Enter` | add and project the **entire** reference |
+| Add Ref's | `16`, `2-4` / `2:4`, `2 4` + `Enter` | verses of the current chapter / chapter and verse of the current book |
+| Add Ref's | paste a list | new lines, roman numbers, bullets are formatted in the input, `Enter` adds them |
+| Live Text 💬 | `CTRL + Enter` | project the text |
+| Live Text 💬 | `CTRL + B` / `I` / `U` | bold / italic / underline |
+| Live Text 💬 | `Tab` / `Shift + Tab` | indent / outdent |
+| Live Text 💬 | `[ ]`, `[x]`, `#`, `-`, `1.` + space | checklist, heading, bullet list, numbered list |
+
+To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Enter`, then `5-8` + `Shift + Enter`.
+
+### References and languages
+
+- **References stay in the user's language**, short or long as they were typed (`Ioan`, `Mat`, `1 Împ`): never convert them to English or to a standard abbreviation
+- **Book names come from `booksCacheObj`** (books of the opened version, loaded from bible.com; fields: `BibleBook` typedef in `views/bibles/bible.com/common.js`). Don't add lists of books or abbreviations to maintain per language
+- **Matching** (`findByBookName`): start of the name first, then anywhere in the name
+- **Book numbers** differ by version (`2 Kings` NIV, `II Kings` NKJV, `2. Könige` German): `adaptBookNumber` writes them as in the opened version
+- Pins keep the language-independent USFM `key`, so they are translated when the bible.com version changes
 
 ### Settings System
 
@@ -177,7 +214,10 @@ const debouncedHandler = debounce(async win => {
 
 - `test/unit/`: Unit tests for individual functions
 - `test/integration/`: End-to-end extension testing
+- `npm run test-integration`: runs **all** the integration tests, one after another — every `test/integration/*.mjs`, so a new one is included automatically (it must exit non-zero when it fails); `-- pin` runs only the files with `pin` in the name
 - `npm run test-window-positions` (`test/integration/window-positions.mjs`): Save / Restore positions of the projection windows on the real screens — loads the extension in a temporary Chrome profile over the DevTools protocol, needs 2+ connected screens, moves windows for ~2 min (not run by `npm test`)
+- `npm run test-pins` (`test/integration/pin-references.mjs`): pins translated when the version changes (ro, en NIV / NKJV, uk, ru), paste in Add Ref's, click / Shift + Click — real extension in a temporary Chrome profile, on a minimal bible.com page, book names live from the bible.com API. `SLOW=1` to follow it on the screen (not run by `npm test`)
+- `npm run update-test-books`: refresh `test/unit/bible/version/bookCacheObj.{ro,en,en-NKJV,uk,ru}.json` (real book names, used only by unit tests)
 - **Mock Objects**: Chrome APIs mocked for testing
 - **Bible Mappings**: Translation accuracy tests
 

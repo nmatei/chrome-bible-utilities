@@ -1,0 +1,398 @@
+[
+  {
+    "key": "GEN",
+    "name": "Буття",
+    "abbreviation": "Буття",
+    "chapters": 50
+  },
+  {
+    "key": "EXO",
+    "name": "Вихід",
+    "abbreviation": "Вихід",
+    "chapters": 40
+  },
+  {
+    "key": "LEV",
+    "name": "Левит",
+    "abbreviation": "Левит",
+    "chapters": 27
+  },
+  {
+    "key": "NUM",
+    "name": "Числа",
+    "abbreviation": "Числа",
+    "chapters": 36
+  },
+  {
+    "key": "DEU",
+    "name": "Повторення Закону",
+    "abbreviation": "Повторення Закону",
+    "chapters": 34
+  },
+  {
+    "key": "JOS",
+    "name": "Iсус Навин",
+    "abbreviation": "Iсус Навин",
+    "chapters": 24
+  },
+  {
+    "key": "JDG",
+    "name": "Книга Суддiв",
+    "abbreviation": "Книга Суддiв",
+    "chapters": 21
+  },
+  {
+    "key": "RUT",
+    "name": "Рут",
+    "abbreviation": "Рут",
+    "chapters": 4
+  },
+  {
+    "key": "1SA",
+    "name": "1-а Самуїлова",
+    "abbreviation": "1-а Самуїлова",
+    "chapters": 31
+  },
+  {
+    "key": "2SA",
+    "name": "2-а Самуїлова",
+    "abbreviation": "2-а Самуїлова",
+    "chapters": 24
+  },
+  {
+    "key": "1KI",
+    "name": "1-а царiв",
+    "abbreviation": "1-а царiв",
+    "chapters": 22
+  },
+  {
+    "key": "2KI",
+    "name": "2-а царiв",
+    "abbreviation": "2-а царiв",
+    "chapters": 25
+  },
+  {
+    "key": "1CH",
+    "name": "1-а хронiки",
+    "abbreviation": "1-а хронiки",
+    "chapters": 29
+  },
+  {
+    "key": "2CH",
+    "name": "2-а хронiки",
+    "abbreviation": "2-а хронiки",
+    "chapters": 36
+  },
+  {
+    "key": "EZR",
+    "name": "Ездра",
+    "abbreviation": "Ездра",
+    "chapters": 10
+  },
+  {
+    "key": "NEH",
+    "name": "Неемія",
+    "abbreviation": "Неемія",
+    "chapters": 13
+  },
+  {
+    "key": "EST",
+    "name": "Естер",
+    "abbreviation": "Естер",
+    "chapters": 10
+  },
+  {
+    "key": "JOB",
+    "name": "Йов",
+    "abbreviation": "Йов",
+    "chapters": 42
+  },
+  {
+    "key": "PSA",
+    "name": "Псалми",
+    "abbreviation": "Псалми",
+    "chapters": 150
+  },
+  {
+    "key": "PRO",
+    "name": "Приповiстi",
+    "abbreviation": "Приповiстi",
+    "chapters": 31
+  },
+  {
+    "key": "ECC",
+    "name": "Екклезiяст",
+    "abbreviation": "Екклезiяст",
+    "chapters": 12
+  },
+  {
+    "key": "SNG",
+    "name": "Пiсня над пiснями",
+    "abbreviation": "Пiсня над пiснями",
+    "chapters": 8
+  },
+  {
+    "key": "ISA",
+    "name": "Iсая",
+    "abbreviation": "Iсая",
+    "chapters": 66
+  },
+  {
+    "key": "JER",
+    "name": "Єремiя",
+    "abbreviation": "Єремiя",
+    "chapters": 52
+  },
+  {
+    "key": "LAM",
+    "name": "Плач Єремiї",
+    "abbreviation": "Плач Єремiї",
+    "chapters": 5
+  },
+  {
+    "key": "EZK",
+    "name": "Єзекiїль",
+    "abbreviation": "Єзекiїль",
+    "chapters": 48
+  },
+  {
+    "key": "DAN",
+    "name": "Даниїл",
+    "abbreviation": "Даниїл",
+    "chapters": 12
+  },
+  {
+    "key": "HOS",
+    "name": "Осiя",
+    "abbreviation": "Осiя",
+    "chapters": 14
+  },
+  {
+    "key": "JOL",
+    "name": "Йоїл",
+    "abbreviation": "Йоїл",
+    "chapters": 4
+  },
+  {
+    "key": "AMO",
+    "name": "Амос",
+    "abbreviation": "Амос",
+    "chapters": 9
+  },
+  {
+    "key": "OBA",
+    "name": "Овдiй",
+    "abbreviation": "Овдiй",
+    "chapters": 1
+  },
+  {
+    "key": "JON",
+    "name": "Йона",
+    "abbreviation": "Йона",
+    "chapters": 4
+  },
+  {
+    "key": "MIC",
+    "name": "Михей",
+    "abbreviation": "Михей",
+    "chapters": 7
+  },
+  {
+    "key": "NAM",
+    "name": "Наум",
+    "abbreviation": "Наум",
+    "chapters": 3
+  },
+  {
+    "key": "HAB",
+    "name": "Авакум",
+    "abbreviation": "Авакум",
+    "chapters": 3
+  },
+  {
+    "key": "ZEP",
+    "name": "Софонiя",
+    "abbreviation": "Софонiя",
+    "chapters": 3
+  },
+  {
+    "key": "HAG",
+    "name": "Огiй",
+    "abbreviation": "Огiй",
+    "chapters": 2
+  },
+  {
+    "key": "ZEC",
+    "name": "Захарiя",
+    "abbreviation": "Захарiя",
+    "chapters": 14
+  },
+  {
+    "key": "MAL",
+    "name": "Малахiї",
+    "abbreviation": "Малахiї",
+    "chapters": 4
+  },
+  {
+    "key": "MAT",
+    "name": "Вiд Матвiя",
+    "abbreviation": "Вiд Матвiя",
+    "chapters": 28
+  },
+  {
+    "key": "MRK",
+    "name": "Вiд Марка",
+    "abbreviation": "Вiд Марка",
+    "chapters": 16
+  },
+  {
+    "key": "LUK",
+    "name": "Вiд Луки",
+    "abbreviation": "Вiд Луки",
+    "chapters": 24
+  },
+  {
+    "key": "JHN",
+    "name": "Вiд Iвана",
+    "abbreviation": "Вiд Iвана",
+    "chapters": 21
+  },
+  {
+    "key": "ACT",
+    "name": "Дiї",
+    "abbreviation": "Дiї",
+    "chapters": 28
+  },
+  {
+    "key": "ROM",
+    "name": "До римлян",
+    "abbreviation": "До римлян",
+    "chapters": 16
+  },
+  {
+    "key": "1CO",
+    "name": "1-е до коринтян",
+    "abbreviation": "1-е до коринтян",
+    "chapters": 16
+  },
+  {
+    "key": "2CO",
+    "name": "2-е до коринтян",
+    "abbreviation": "2-е до коринтян",
+    "chapters": 13
+  },
+  {
+    "key": "GAL",
+    "name": "До галатiв",
+    "abbreviation": "До галатiв",
+    "chapters": 6
+  },
+  {
+    "key": "EPH",
+    "name": "До ефесян",
+    "abbreviation": "До ефесян",
+    "chapters": 6
+  },
+  {
+    "key": "PHP",
+    "name": "До филип'ян",
+    "abbreviation": "До филип'ян",
+    "chapters": 4
+  },
+  {
+    "key": "COL",
+    "name": "До колоссян",
+    "abbreviation": "До колоссян",
+    "chapters": 4
+  },
+  {
+    "key": "1TH",
+    "name": "1-е до солунян",
+    "abbreviation": "1-е до солунян",
+    "chapters": 5
+  },
+  {
+    "key": "2TH",
+    "name": "2-е до солунян",
+    "abbreviation": "2-е до солунян",
+    "chapters": 3
+  },
+  {
+    "key": "1TI",
+    "name": "1-е Тимофiю",
+    "abbreviation": "1-е Тимофiю",
+    "chapters": 6
+  },
+  {
+    "key": "2TI",
+    "name": "2-е Тимофiю",
+    "abbreviation": "2-е Тимофiю",
+    "chapters": 4
+  },
+  {
+    "key": "TIT",
+    "name": "До Тита",
+    "abbreviation": "До Тита",
+    "chapters": 3
+  },
+  {
+    "key": "PHM",
+    "name": "До Филимона",
+    "abbreviation": "До Филимона",
+    "chapters": 1
+  },
+  {
+    "key": "HEB",
+    "name": "До євреїв",
+    "abbreviation": "До євреїв",
+    "chapters": 13
+  },
+  {
+    "key": "JAS",
+    "name": "Якова",
+    "abbreviation": "Якова",
+    "chapters": 5
+  },
+  {
+    "key": "1PE",
+    "name": "1-е Петра",
+    "abbreviation": "1-е Петра",
+    "chapters": 5
+  },
+  {
+    "key": "2PE",
+    "name": "2-е Петра",
+    "abbreviation": "2-е Петра",
+    "chapters": 3
+  },
+  {
+    "key": "1JN",
+    "name": "1-е Iвана",
+    "abbreviation": "1-е Iвана",
+    "chapters": 5
+  },
+  {
+    "key": "2JN",
+    "name": "2-е Iвана",
+    "abbreviation": "2-е Iвана",
+    "chapters": 1
+  },
+  {
+    "key": "3JN",
+    "name": "3-е Iвана",
+    "abbreviation": "3-е Iвана",
+    "chapters": 1
+  },
+  {
+    "key": "JUD",
+    "name": "Юда",
+    "abbreviation": "Юда",
+    "chapters": 1
+  },
+  {
+    "key": "REV",
+    "name": "Об'явлення",
+    "abbreviation": "Об'явлення",
+    "chapters": 22
+  }
+]

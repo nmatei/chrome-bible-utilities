@@ -239,6 +239,7 @@ function createPinVersesBox() {
   });
 
   $("#pin-add-verse", form).addEventListener("keydown", onReferenceKeydown);
+  $("#pin-add-verse", form).addEventListener("paste", onReferencePaste);
   $('button[data-key="edit"]', form).addEventListener("click", onReferenceEdit);
   $('button[data-key="save"]', form).addEventListener("click", onReferenceSave);
 
@@ -304,7 +305,7 @@ function selectPinned(row) {
 function onReferenceSearch(e, preview) {
   let value = cleanSpaces(normalizeDashes(e.target.value));
   value = getSearchShortcuts(value);
-  const newVerses = splitVerses(value);
+  const newVerses = splitVerses(value).map(v => adaptBookNumber(v, booksCacheObj));
   if (!newVerses.length) {
     preview.innerText = "^ search ^";
     return;
@@ -325,6 +326,19 @@ function onReferenceSearch(e, preview) {
   });
   preview.innerText = "➕ " + prevText;
   preview.scrollIntoViewIfNeeded(true);
+}
+
+// A pasted list is formatted in the input, so it can be checked before [ Enter ] adds it
+function onReferencePaste(e) {
+  const text = (e.clipboardData?.getData("text/plain") || "").trim();
+  const formatted = formatPastedReferences(text, booksCacheObj);
+  if (!formatted || formatted === text) {
+    return; // nothing to format, normal paste
+  }
+  e.preventDefault();
+  e.target.focus();
+  // deprecated, but the only way to keep Undo (it also fires "input", which updates the preview)
+  document.execCommand("insertText", false, formatted);
 }
 
 function cleanSpaces(text) {
@@ -391,7 +405,7 @@ function onReferenceSubmit(preview) {
   const input = $("#pin-add-verse");
   let value = cleanSpaces(normalizeDashes(input.value));
   value = getSearchShortcuts(value);
-  let newVerses = splitVerses(value).map(v => improveReference(v, booksCache));
+  let newVerses = splitVerses(value).map(v => improveReference(adaptBookNumber(v, booksCacheObj), booksCache));
   if (!newVerses.length) {
     return;
   }

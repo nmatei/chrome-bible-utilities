@@ -57,7 +57,8 @@ or in **2 different languages**.
   - [x] `Enter + Enter` to project added reference
   - [x] `Shift + Enter` to add and project full reference (Mat 6:7-13)
   - [x] `ALT + Click` on Reference - force project (on top)
-  - [x] `CTRL + Click` project all verses from pin (Mat 6:7-13)
+  - [x] `Shift + Click` or `CTRL + Click` project all verses from pin (Mat 6:7-13)
+  - [x] **Paste a list** of references (one per line, `,` or `;`) - it is formatted in the input, then `Enter` to add them
   - [x] 📝 **Edit All** to Copy/Paste/Edit multiple references
   - [x] ➕ will pin current Reference if search input is empty
   - [x] 'Search pin': `16`, `2-4`, `2:4`, `2 4`, `+Enter` - pin current chapter or verses

@@ -42,7 +42,13 @@ a helper that isn't a global yet, assign it explicitly (see conventions below).
 ## Location & naming
 
 - Unit tests: `test/unit/<feature>.test.ts` — these are what `jest` picks up.
+- Real book names in 4 languages: `test/unit/bible/version/bookCacheObj.{ro,en,en-NKJV,uk,ru}.json`, same fields as
+  `booksCacheObj`; refresh them with `npm run update-test-books`. Test references in all of them.
 - Integration helpers/fixtures: `test/integration/` (e.g. `storage.sync.js`, `color/`).
+- `npm run test-integration`: all the integration tests (every `test/integration/*.mjs`), one after
+  another; `npm run test-integration -- pin` filters by file name.
+- `npm run test-pins`: pins, paste and version switch with the real extension in a temporary
+  Chrome (needs internet, not run by `npm test`); `SLOW=1` to follow it on the screen.
 - `npm run test-window-positions`: real-Chrome integration test for Save / Restore positions of the projection windows (`test/integration/window-positions.mjs`, needs 2+ screens, not part of `npm test`). Run it after changing `moveWindow` / `restoreWindowPositions` in `views/background.js`.
 - `test/unit/settings.te_st._js` is **intentionally disabled** — the mangled extension keeps
   it from matching Jest's `*.test.*` pattern so it won't run. Rename it back to `*.test.ts`

@@ -16,6 +16,9 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 - [x] 🐛 Using the same Chrome account **on more computers** no longer makes the one that projects lose its projection windows (and open new ones)
 - [x] 🖥 **The position of the projection windows is kept on each computer** — moving a window or **Save** at home no longer changes the positions used at church; your current positions are kept
   - the same for what **Window 1 / Window 2** display: turning `Window 2` off at home no longer turns it off at church
+- [x] 📌 **Paste a list of references** in **Add Ref's**, one per line or separated by `,` / `;` — it is formatted before you press `Enter`: bullets and list numbers are removed, `John 3:16, 18` becomes `John 3:16; John 3:18`; the other text is kept
+- [x] 🔤 **Short book names** find the book that **starts** with them, in any language: `Eph` opens Ephesians (not Zephaniah), `Ro` Romans, `Apo` Apocalipsa
+- [x] 🔤 **Numbered books** can be typed or pasted as `2 Kings` or `II Kings` — the reference is written as in the opened version (eg. `2 Kings` in NIV, `II Kings` in NKJV)
 
 ## 2.24.0 (2026-12-19)
 

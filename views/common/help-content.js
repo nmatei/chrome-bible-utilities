@@ -74,7 +74,12 @@ function getHelpContent() {
             </li>
             <li><strong class="key-code">Enter + Enter</strong> to project added reference to List/Pin</li>
             <li><strong class="key-code">Shift + Enter</strong> to add and project full reference (Mat 6:7-13)</li>
-            <li><strong class="key-code">${isMac ? "⌘" : "CTRL"} + Click</strong> project all verses from pin (Mat 6:7-13)</li>
+            <li><strong class="key-code">Shift + Click</strong> or
+              <strong class="key-code">${isMac ? "⌘" : "CTRL"} + Click</strong> project all verses from pin (Mat 6:7-13)</li>
+            <li><strong>Paste a list</strong> of references (one per line,
+              <strong class="key-code key-code-padding">,</strong> or
+              <strong class="key-code key-code-padding">;</strong>)
+              - it is formatted in the input, then <strong class="key-code">Enter</strong> to add them</li>
             <li><strong class="key-code">ALT + Click</strong> on Reference - force project (on top)</li>
             <li>
               <strong class="key-code example-btn">${icons.edit}</strong>

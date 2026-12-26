@@ -15,7 +15,7 @@ Object.assign(global as any, {
 const { findExternalBook, parseExternalReference, pickVerses } = require("../../views/main/actions/external-verses");
 
 // Real Romanian (VDC) book cache as built by fetchVersionBooks from the bible.com API
-const books: { key: string; name: string; chapters: number }[] = require("./bookCacheObj.ro.json");
+const books: { key: string; name: string; chapters: number }[] = require("./bible/version/bookCacheObj.ro.json");
 
 describe("findExternalBook", () => {
   it("resolves a USFM key (any case)", () => {

@@ -148,6 +148,8 @@ async function main() {
   );
   if (displays.length < 2) {
     console.log("SKIPPED: connect at least 2 screens");
+    // set by scripts/run-integration-tests.mjs, to not report it as passed
+    exitCode = Number(process.env.SKIPPED_EXIT_CODE) || 0;
     return true;
   }
 
@@ -335,6 +337,7 @@ async function main() {
 }
 
 let passed = false;
+let exitCode = 0;
 main()
   .then(result => (passed = result))
   .catch(error => console.error("ERROR", error))
@@ -345,6 +348,6 @@ main()
     setTimeout(() => {
       chrome.kill();
       fs.rmSync(profile, { recursive: true, force: true });
-      process.exit(passed ? 0 : 1);
+      process.exit(passed ? exitCode : 1);
     }, 1000);
   });
