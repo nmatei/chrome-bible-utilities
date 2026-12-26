@@ -9,7 +9,9 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 <a href="https://paypal.me/mateinick" target="_blank"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="26"></a>
 <a href="https://github.com/sponsors/nmatei" target="_blank"><img src="https://img.shields.io/badge/Github_Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="26"></a>
 
-## 2.25.0 (soon)
+## 2.26.0 (soon)
+
+## 2.25.0 (2026-12-26)
 
 - [x] 🪟 **No more duplicate projection windows** — `Window 1` and `Window 2` are opened **only once** and reused, also when more pages of another app (eg. several [norless.com](https://norless.com/) output windows) project at the same time; duplicates already open are closed
 - [x] 🪟 **The projection windows are easier to tell apart** — a clearer title, `Bible - Window 1` / `Bible - Window 2`, and the number on the window icon (**1** blue, **2** orange); on Mac, where Chrome does not show the window icon, the number is in the title: 1️⃣ / 2️⃣
