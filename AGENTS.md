@@ -283,7 +283,8 @@ npm run deploy
 
 ### Version Management
 
-- Version synced between `package.json` and `manifest.json`
+- Version synced between `package.json`, `package-lock.json` and `manifest.json`
+- `package-lock.json` is committed: commit it together with any dependency change (CI installs with `npm ci`)
 - Release notes maintained in `release-notes.md`
 - Automated version bumping with `scripts/sync-version.js`
 

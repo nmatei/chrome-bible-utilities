@@ -30,11 +30,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          # package-lock.json is not committed
-          cache-dependency-path: package.json
       - name: Install dependencies
         # postinstall (copy-libs) has no Linux variant; the tests use the committed libraries.
-        run: npm install --ignore-scripts
+        run: npm ci --ignore-scripts
       - name: Formatting
         run: node .github/scripts/ci/run-check.cjs "Formatting (prettier --check; fix with npm run format)" -- npm run format:check
       - name: Unit tests
