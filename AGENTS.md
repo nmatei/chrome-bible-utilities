@@ -213,6 +213,7 @@ To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Ent
 ### Test Structure
 
 - `test/unit/`: Unit tests for individual functions
+- `test/unit/projector/font-size.test.ts`: font size, rows and used height of short / medium / long verses and Live Text, on standard screens and several `Max Font Size` values. jsdom has no layout, so it is simulated in `layout.ts` (Arial widths, sizes from `views/projector/tab.css`): when the text styles from `tab.css` change, update it too
 - `test/integration/`: End-to-end extension testing
 - `npm run test-integration`: runs **all** the integration tests, one after another — every `test/integration/*.mjs`, so a new one is included automatically (it must exit non-zero when it fails); `-- pin` runs only the files with `pin` in the name
 - `npm run test-window-positions` (`test/integration/window-positions.mjs`): Save / Restore positions of the projection windows on the real screens — loads the extension in a temporary Chrome profile over the DevTools protocol, needs 2+ connected screens, moves windows for ~2 min (not run by `npm test`)

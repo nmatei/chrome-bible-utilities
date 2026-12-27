@@ -1,6 +1,6 @@
 {
   "name": "project-verses",
-  "version": "2.25.0",
+  "version": "2.26.0",
   "description": "Project selected Bible verses",
   "main": "index.js",
   "scripts": {
@@ -50,6 +50,9 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
+    "transform": {
+      "/views/(projector/font-size|settings/common)\\.js$": "ts-jest"
+    },
     "setupFiles": [
       "<rootDir>/test/setup/structured-clone.js",
       "<rootDir>/views/common/utilities.js",
