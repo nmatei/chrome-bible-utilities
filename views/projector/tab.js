@@ -8,6 +8,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const displayIndex = parseInt(urlParams.get("index")) || 1;
 
 import { applyRootStyles, BIBLE_TABS_URL, initUserOptions } from "../settings/common.js";
+import { adjustBodySize, getMaxFontSize } from "./font-size.js";
 import { showWindowNumber } from "./window-icon.js";
 
 // ================================
@@ -114,7 +115,7 @@ function updateText(text, markdown, nonBreakingHyphens = false) {
   });
 
   adjustRefFontSize();
-  adjustBodySize();
+  adjustBodySize(slide, maxFontSize);
 }
 
 // Reload the slide for this window
@@ -122,7 +123,7 @@ function reloadSlide(sendResponse) {
   loadSlideForWindow()
     .then(() => {
       adjustRefFontSize();
-      adjustBodySize();
+      adjustBodySize(slide, maxFontSize);
       sendResponse({ status: 200 });
     })
     .catch(error => {
@@ -176,7 +177,7 @@ function initRuntimeEvents() {
         setRootStyles(request.payload);
         maxFontSize = getMaxFontSize(slide);
         adjustRefFontSize();
-        adjustBodySize();
+        adjustBodySize(slide, maxFontSize);
         sendResponse({ status: 200 });
         break;
       }
@@ -215,7 +216,7 @@ function initEvents() {
     debounce(() => {
       maxFontSize = getMaxFontSize(slide);
       adjustRefFontSize();
-      adjustBodySize();
+      adjustBodySize(slide, maxFontSize);
       animateFocusBtn("F11");
     }, 300)
   );
@@ -346,40 +347,6 @@ async function onReferenceSubmit(dockBar) {
   }
 }
 
-function getMaxFontSize(slide) {
-  const fontSize = parseInt(slide.maxFontSize);
-  // calculate browser width and minimum font size
-  const zoom = Math.round(window.innerWidth / 12);
-  // console.debug("max font size %o -> %o", { fontSize, zoom }, Math.min(fontSize, zoom));
-  return Math.min(fontSize, zoom);
-}
-
-const shadowBreakpoints = {
-  35: [1, 1, 1],
-  50: [1, 1, 2],
-  70: [4, 2, 4]
-};
-
-function getIntervalValue(intervals, limit) {
-  const keys = Object.keys(intervals);
-  const [first] = keys;
-  let value = intervals[first];
-  keys.forEach(function (key) {
-    if (limit >= key) {
-      value = intervals[key];
-    }
-  });
-  return value;
-}
-
-function updateShadows(fontSize) {
-  const [shadowX, shadowY, shadowBlur] = getIntervalValue(shadowBreakpoints, fontSize);
-  const root = $(":root");
-  root.style.setProperty("--shadowOffsetX", shadowX + "px");
-  root.style.setProperty("--shadowOffsetY", shadowY + "px");
-  root.style.setProperty("--shadowBlur", shadowBlur + "px");
-}
-
 function decreaseFontSize(el) {
   if (el && el.scrollWidth > el.offsetWidth) {
     const computedStyle = window.getComputedStyle(el);
@@ -398,32 +365,6 @@ function adjustRefFontSize() {
     ref.style.fontSize = "";
   }
   while (decreaseFontSize(ref)) {}
-}
-
-function adjustBodySize() {
-  const minFontSize = 10;
-  let fontSize = maxFontSize;
-  const body = document.body;
-  // elements that could exceed screen width
-  const wideElements = $$("table, .singlelines p");
-  const padding = 1 * slide.rootPaddingLeft + 1 * slide.rootPaddingRight;
-  let shouldDecrease = false;
-  do {
-    body.style.fontSize = fontSize + "px";
-    const zoom = Math.round(body.offsetHeight / window.innerHeight);
-    const step = Math.max(1, Math.min(zoom, fontSize - minFontSize, 20));
-    //console.debug({ step, zoom, fontSize });
-    fontSize = fontSize - step;
-    shouldDecrease = body.offsetHeight > window.innerHeight;
-    if (fontSize >= minFontSize && !shouldDecrease) {
-      const hasWideElement = wideElements.some(el => el.scrollWidth > window.innerWidth - padding);
-      if (hasWideElement) {
-        shouldDecrease = true;
-      }
-    }
-  } while (fontSize >= minFontSize && shouldDecrease);
-
-  updateShadows(fontSize + 1);
 }
 
 function setRootStyles(styles) {

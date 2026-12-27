@@ -50,6 +50,9 @@
   "jest": {
     "preset": "ts-jest",
     "testEnvironment": "node",
+    "transform": {
+      "/views/(projector/font-size|settings/common)\\.js$": "ts-jest"
+    },
     "setupFiles": [
       "<rootDir>/test/setup/structured-clone.js",
       "<rootDir>/views/common/utilities.js",

@@ -9,6 +9,11 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 <a href="https://paypal.me/mateinick" target="_blank"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="26"></a>
 <a href="https://github.com/sponsors/nmatei" target="_blank"><img src="https://img.shields.io/badge/Github_Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="26"></a>
 
+## 2.26.0 (soon)
+
+- [x] 🔤 **Short texts are projected bigger** — short verses (eg. `John 11:35`) and short **Live Text** (💬) use more of the screen when **Max Font Size** allows it (eg. up to `200` instead of `160` on a Full HD screen); long texts keep the same size. Prefer them smaller? Decrease **Max Font Size** in Settings (🛠)
+  - **why not always `200`?** The same size looks very different on a small screen, so the text is never bigger than **1/8 of the window width**: `200` on Full HD (1920px), `160` on 1280px, `128` on 1024px. This way a short text looks about the same on any projector, and a few words are not split on more rows than needed (eg. `Jesus wept.` stays on one row)
+
 ## 2.25.0 (soon)
 
 - [x] 🪟 **No more duplicate projection windows** — `Window 1` and `Window 2` are opened **only once** and reused, also when more pages of another app (eg. several [norless.com](https://norless.com/) output windows) project at the same time; duplicates already open are closed
