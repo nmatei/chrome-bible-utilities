@@ -1,6 +1,10 @@
 import {
   getDefaults,
-  cleanOptions,
+  applySlideImages,
+  createExportContent,
+  findSlideFile,
+  getImageId,
+  mergeImportedSlides,
   initUserOptions,
   storeFile,
   applyRootStyles,
@@ -130,20 +134,36 @@ async function readUploadedFiles(event) {
   return results.filter(r => r.status === "fulfilled").map(r => r.value);
 }
 
+/**
+ * @returns {Promise<Boolean>} false when the slides could not be saved (the user is informed)
+ */
 async function saveStyles(options, close = true) {
   const saveOptions = {
     ...options,
-    slides: options.slides.map(slide => ({
+    slides: options.slides.map(({ pageBackgroundImageId, ...slide }) => ({
       ...slide,
       // don't store 'files'
-      pageBackgroundImage: "none"
+      pageBackgroundImage: "none",
+      // the storage is limited, don't use it for empty ids
+      ...(pageBackgroundImageId ? { pageBackgroundImageId } : {})
     }))
   };
-  await chrome.storage.sync.set({ options: saveOptions });
+  try {
+    await chrome.storage.sync.set({ options: saveOptions });
+  } catch (error) {
+    console.warn("Error saving slides", error);
+    await simpleAlert(
+      /quota_?bytes/i.test(error.message)
+        ? "The slides were not saved: there are too many. Chrome limits the space for synchronized settings, remove some slides and try again."
+        : "The slides were not saved, please try again!"
+    );
+    return false;
+  }
   if (close) {
     await sleep(1000); // wait until file is saved
     await closeTab();
   }
+  return true;
 }
 
 async function displayBackgroundImages(slide) {
@@ -172,16 +192,17 @@ async function displayBackgroundImages(slide) {
     target.style.backgroundImage = `url(${file.content.data})`;
   });
 
-  selectBackgroundImage(slide);
+  selectBackgroundImage(slide, files);
 }
 
-function selectBackgroundImage(slide) {
+function selectBackgroundImage(slide, files) {
   const list = $("#background-previews");
 
   const preview = $(".selected", list);
   preview && preview.classList.remove("selected");
 
-  let selected = $(`.background-preview[data-image-key="${slide.pageBackgroundImageKey}"]`, list);
+  const file = findSlideFile(slide, files);
+  let selected = file && $(`.background-preview[data-image-key="${file.key}"]`, list);
   if (!selected) {
     selected = $(".background-preview", list);
   }
@@ -218,32 +239,25 @@ function updateCurrentSlide(options) {
   setFormValues(optionsForm, slide);
   toggleClockFormat(slide.clockPosition);
   previewStyles(slide);
-  selectBackgroundImage(slide);
-  focusFirstInput(); // scroll to top
+  retrieveFiles().then(files => {
+    // another slide can be selected until the files are loaded
+    if (slide === getCurrentSlide(options)) {
+      selectBackgroundImage(slide, files);
+      focusFirstInput(); // scroll to top
+    }
+  });
   return slide;
 }
 
-async function importFiles(files) {
-  const savedFiles = await retrieveFiles();
-  const fileObjects = files.map(({ content }) => ({
-    data: content.data,
-    fileName: content.fileName
-  }));
-  const results = await Promise.allSettled(
-    fileObjects.map(fileObject => {
-      const savedFile = savedFiles.find(file => file.content.data === fileObject.data);
-      if (savedFile) {
-        //console.warn("Duplicate content", savedFile);
-        return Promise.resolve(savedFile.key);
-      }
-      return storeFile(fileObject);
-    })
+function importFiles(files) {
+  return Promise.all(
+    files.map(async ({ key, content: { data, fileName }, usedBy }) => ({
+      importKey: key,
+      id: await getImageId(data),
+      key: await storeFile({ data, fileName }),
+      usedBy
+    }))
   );
-  return results.map((result, i) => ({
-    importKey: files[i].key,
-    key: result.value,
-    data: files[i].content.data
-  }));
 }
 
 function readJsonFile(file) {
@@ -257,6 +271,8 @@ function readJsonFile(file) {
           const content = JSON.parse(optionsStr);
           if (content.slides && content.files) {
             resolve(content);
+          } else {
+            reject(new Error("slides or files are missing"));
           }
         } catch (error) {
           reject(error);
@@ -275,35 +291,26 @@ async function inportSettings(e) {
   }
   try {
     const content = await readJsonFile(file);
-    const fileKeys = await importFiles(content.files);
-    content.slides.forEach(slide => {
-      const file = fileKeys.find(file => file.importKey === slide.pageBackgroundImageKey);
-      const duplicate = options.slides.find(s => s.slideName === slide.slideName);
-      const newSlide = {
-        ...getDefaults(),
-        ...cleanOptions(slide),
-        pageBackgroundImageKey: file ? file.key : -1,
-        pageBackgroundImage: file ? `url(${file.data})` : "none"
-      };
+    const localFiles = await retrieveFiles();
+    const importedFiles = await importFiles(content.files);
+    const slides = mergeImportedSlides(options.slides, content.slides, importedFiles, localFiles);
 
-      if (duplicate && JSON.stringify(duplicate) === JSON.stringify(newSlide)) {
-        return;
-      }
-
-      options.slides.push({
-        ...newSlide,
-        slideName: duplicate ? `${slide.slideName} (copy)` : slide.slideName
-      });
-    });
+    if (await saveStyles({ ...options, slides }, false)) {
+      // keep the same objects, the form edits them
+      options.slides.forEach((slide, i) => Object.assign(slide, slides[i]));
+      options.slides.push(...slides.slice(options.slides.length));
+    }
+    applySlideImages(options.slides, await retrieveFiles());
 
     const slide = getCurrentSlide(options);
     await displayBackgroundImages(slide);
-
     displaySlides(options);
-    await saveStyles(options, false);
+    previewStyles(slide);
   } catch (e) {
     console.warn("Error parsing imported content", e);
     await simpleAlert("Error parsing imported content!");
+  } finally {
+    e.target.value = ""; // allow to import the same file again
   }
 }
 
@@ -311,20 +318,34 @@ function getFileName(name) {
   return (name || "filename").replace(/\\|\:|\/|\*|\?|\<|\>\|/gi, "_");
 }
 
-async function exportSettings(slides, all = true) {
-  const files = await retrieveFiles();
-  const content = {
-    slides: slides.map(slide => ({
-      ...slide,
-      // don't store 'files' they will be stored separately
-      pageBackgroundImage: "none"
-    })),
-    files: all ? files : files.filter(file => slides.some(slide => slide.pageBackgroundImageKey === file.key))
+/**
+ * @param slides
+ * @param {"all" | "images" | "settings" | "slide"} type
+ */
+async function exportSettings(slides, type) {
+  const content = createExportContent(slides, await retrieveFiles(), type);
+  const names = {
+    all: "bible-settings.json",
+    images: "bible-images.json",
+    settings: "bible-settings-only.json",
+    slide: `bible-settings-${slides[0].slideName}.json`
   };
+  download(JSON.stringify(content, null, 2), getFileName(names[type]), "application/json");
+}
 
-  const optionsStr = JSON.stringify(content, null, 2);
-  const name = all ? "bible-settings.json" : `bible-settings-${slides[0].slideName}.json`;
-  download(optionsStr, getFileName(name), "application/json");
+function showExportMenu(e) {
+  // otherwise the same click closes the menu
+  e.stopPropagation();
+  const actions = [
+    { text: "Export All", type: "all" },
+    { text: "Export Images only", type: "images" },
+    { text: "Export Settings only", type: "settings" }
+  ].map(({ text, type }) => ({
+    text,
+    icon: icons.export,
+    handler: () => exportSettings(options.slides, type)
+  }));
+  showByCursor(getContextMenu(actions, true), e);
 }
 
 async function removeSlide(index) {
@@ -394,7 +415,7 @@ function showSlidesContextMenu(e, slideEl) {
       icon: icons.export,
       handler: () => {
         const slide = options.slides[index];
-        exportSettings([slide], false);
+        exportSettings([slide], "slide");
       }
     },
     "-",
@@ -458,7 +479,7 @@ function initEvents() {
         break;
       }
       case "export": {
-        exportSettings(options.slides, true);
+        showExportMenu(e);
         break;
       }
       case "defaults": {
@@ -532,7 +553,8 @@ function initEvents() {
         switch (action) {
           case "remove": {
             e.preventDefault();
-            const usedInSlide = options.slides.find(slide => slide.pageBackgroundImageKey === fileKey);
+            const files = await retrieveFiles();
+            const usedInSlide = options.slides.find(slide => findSlideFile(slide, files)?.key === fileKey);
             if (usedInSlide) {
               await simpleAlert(
                 `This image is used in a slide (<code>${usedInSlide.slideName}</code>). You have to replace it first.`
@@ -542,9 +564,10 @@ function initEvents() {
             const answer = await simpleConfirm("This action can't be reverted. Continue?");
             if (answer) {
               await removeFile(fileKey);
-              await displayBackgroundImages(options);
+              await displayBackgroundImages(slide);
               if (preview.classList.contains("selected")) {
                 slide.pageBackgroundImageKey = -1;
+                slide.pageBackgroundImageId = "";
                 slide.pageBackgroundImage = "none";
                 previewStyles(slide);
               }
@@ -557,6 +580,7 @@ function initEvents() {
         preview.classList.add("selected");
         const file = await retrieveFile(fileKey);
         slide.pageBackgroundImageKey = fileKey;
+        slide.pageBackgroundImageId = file ? file.id : "";
         slide.pageBackgroundImage = file ? `url(${file.data})` : "none";
         previewStyles(slide);
       }

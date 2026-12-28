@@ -13,6 +13,10 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 - [x] 🔤 **Short texts are projected bigger** — short verses (eg. `John 11:35`) and short **Live Text** (💬) use more of the screen when **Max Font Size** allows it (eg. up to `200` instead of `160` on a Full HD screen); long texts keep the same size. Prefer them smaller? Decrease **Max Font Size** in Settings (🛠)
   - **why not always `200`?** The same size looks very different on a small screen, so the text is never bigger than **1/8 of the window width**: `200` on Full HD (1920px), `160` on 1280px, `128` on 1024px. This way a short text looks about the same on any projector, and a few words are not split on more rows than needed (eg. `Jesus wept.` stays on one row)
+- [x] 🎨 **Background images on more computers** — with the same Chrome account the slides are synchronized, but the images are not: now **Import** (Settings 🛠) adds the missing images to your slides, instead of creating `(copy)` slides that also appeared on the first computer, without image or with a wrong one
+  - slides changed after the export are still imported as `(copy)`
+- [x] 💾 **Export** has a menu: **Export All**, **Export Images only** (enough for another computer with the same account) or **Export Settings only**
+- [x] 🐛 A clear message when the slides can't be saved because there are too many (Chrome limits the space for synchronized settings)
 
 ## 2.25.0 (2026-12-26)
 

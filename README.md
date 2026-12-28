@@ -123,6 +123,10 @@ Or **support development** of this extension directly:
   - [x] 🕒 **Clock** position (or hide)
   - [x] Upload multiple **background images** and allow to easy switch them
   - [x] Background Opacity (make image lighter or darker)
+  - [x] **Export** / **Import** slides — on another computer with the same Chrome account the slides are synchronized, but **not the images**: use **Export Images only**, then **Import** them there
+    - **Export All** - slides and images (eg. for another account)
+    - **Export Images only** - only the background images
+    - **Export Settings only** - slides without images (small file)
 - [x] Allow other extensions to send data to be projected
   - [x] via `Chrome Runtime Messages` (chrome.runtime.sendMessage)
   - [x] example how to project songs on this extension: [github.com/unu-unu-ro/norless-improvements-extension](https://github.com/unu-unu-ro/norless-improvements-extension)
@@ -166,7 +170,7 @@ If you want to try the latest versions before they are released, or to change co
     - [x] to update use `git pull`
 - [x] _(optional)_ If you have **Slide Master** configured in the production extension, preserve your settings:
   - [x] Open 🛠 **Settings** in the production extension
-  - [x] Go to **Slide Master** and click **Export** to save your slides configuration
+  - [x] Go to **Slide Master** and click **Export** / **Export All** to save your slides configuration and images
 - [x] Open [chrome://extensions/](chrome://extensions/)
   - [x] **Disable** the production extension
   - [x] Activate `Developer mode`

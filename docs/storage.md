@@ -23,6 +23,14 @@ What the extension saves, under which key and where. **Update this table wheneve
 | Ids of the open windows                                                    | `projectorWindow`<br>`projectorWindow2`<br>`settingsWindow` | `storage.session`          | ❌ No                     | ⏳ Temporary                |
 | External screen reconnected (↺ badge)                                      | `displayReconnected`                                        | `storage.session`          | ❌ No                     | ⏳ Temporary                |
 
+## Background images
+
+The slides (`options`) are synchronized, the images are not: they are moved with **Export** / **Import** from Settings.
+
+- `pageBackgroundImageId` (slide) = `id` (file in `fileDB`, indexed since version 2 of the database): calculated from the content of the image, the same on all computers. When the image is missing on a computer, the slide has no image there.
+- `pageBackgroundImageKey` (slide): key of the file, valid only on the computer where the image was selected. Used only for slides without id (saved before 2.26.0) and by older versions of the extension.
+- The id is added to a slide only when an image is selected or imported, never automatically: another computer can't know whose key it is.
+
 ## Where to save something new
 
 - **`chrome.storage.sync`**: preferences the user expects on every computer with the same Chrome account. Small data only: Chrome refuses more than 8 KB per key and 100 KB in total.
@@ -37,4 +45,5 @@ Never lose what the user already saved: copy the old value when the new one is m
 
 ### History
 
+- **2.26.0**: `pageBackgroundImageId` added to the slides from `options`, `id` to the images from `fileDB` (version 2).
 - **2.25.0**: `displaySettings` and the window positions (`projectorWindow`, `projectorWindow2`, `settingsWindow`, `savedWindowPositions`) moved from `storage.sync` to `storage.local`, window ids to `storage.session`. The old values are still in `storage.sync`, not used anymore after the copy.
