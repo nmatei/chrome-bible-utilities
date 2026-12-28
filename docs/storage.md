@@ -22,6 +22,7 @@ What the extension saves, under which key and where. **Update this table wheneve
 | Verse to select after bible.com reloads (removed once read)                | `autoSelectVerse`                                           | `localStorage` (bible.com) | ❌ No                     | ⏳ Temporary                |
 | Ids of the open windows                                                    | `projectorWindow`<br>`projectorWindow2`<br>`settingsWindow` | `storage.session`          | ❌ No                     | ⏳ Temporary                |
 | External screen reconnected (↺ badge)                                      | `displayReconnected`                                        | `storage.session`          | ❌ No                     | ⏳ Temporary                |
+| Positions for which restoring was refused (`x` on the page message)        | `dismissedRestore`                                          | `storage.session`          | ❌ No                     | ⏳ Temporary                |
 
 ## Background images
 
