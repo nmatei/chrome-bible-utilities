@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🖥 Bible Displays</title>
+    <link rel="stylesheet" href="../bibles/colors.css" />
+    <link rel="stylesheet" href="../main/actions.css" />
+    <link rel="stylesheet" href="../common/simplePrompt/simplePrompt.css" />
+    <link rel="stylesheet" href="../popup/popup.css" />
+    <link rel="stylesheet" href="displays.css" />
+  </head>
+  <body class="displays-page">
+    <main>
+      <div class="profile-row">
+        <div id="profileBar" class="profile-bar"></div>
+        <button id="renameProfile" type="button" class="pos-btn">Rename</button>
+        <button id="deleteProfile" type="button" class="pos-btn" title="Delete another profile">Delete…</button>
+      </div>
+      <label class="auto-switch">
+        <input id="autoSwitch" type="checkbox" />
+        <span>Switch to this profile automatically when its screens are connected</span>
+      </label>
+      <div id="profileSuggestion" class="profile-suggestion" hidden></div>
+
+      <div id="map" class="map"></div>
+      <div id="tray" class="tray" hidden></div>
+
+      <div class="map-actions">
+        <button id="identify" type="button" class="pos-btn" title="Show the number of each screen on it">
+          Identify
+        </button>
+        <button
+          id="screenNames"
+          type="button"
+          class="pos-btn"
+          title="Chrome needs your permission to see the names of your screens. The extension only reads their names."
+          hidden
+        >
+          Show screen names
+        </button>
+        <span id="message" class="message" role="status"></span>
+        <button id="addWindow" type="button" class="pos-btn">＋ Add window</button>
+      </div>
+
+      <section id="details" class="details"></section>
+    </main>
+
+    <script src="../icons/icons.js"></script>
+    <script src="../common/utilities.js"></script>
+    <script src="../common/display-settings.js"></script>
+    <script src="../common/simplePrompt/simplePrompt.js"></script>
+    <script src="../popup/screen-labels.js"></script>
+    <script src="profile-bar.js"></script>
+    <script src="displays-map.js"></script>
+    <script src="displays.js"></script>
+  </body>
+</html>

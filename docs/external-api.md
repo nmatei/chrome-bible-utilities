@@ -17,13 +17,13 @@ Example of an extension using it (projecting songs): [github.com/unu-unu-ro/norl
 Other Chrome extensions can send content to the **projection windows** with
 [`chrome.runtime.sendMessage`](https://developer.chrome.com/docs/extensions/develop/concepts/messaging#external).
 If the target projection window is not open, it is **opened automatically** — but only windows
-enabled in the projector settings (toolbar popup: window ① / ②). bible.com is also opened (in background, without focus)
+enabled in the projector settings (toolbar popup: windows ① - ⑤). bible.com is also opened (in background, without focus)
 when no bible.com tab is open. Removing an external page (`updateFrame` with `url: ""`)
 never opens a window.
 
 - **Extension ID**: `fklnkmnlobkpoiifnbnemdpamheoanpj` (Chrome Web Store)
   - for an unpacked (developer) install, copy the ID from [chrome://extensions/](chrome://extensions/)
-- Without `index` the message goes to all enabled windows (window ① by default); send `index` to target only one of them.
+- Without `index` the message goes to all enabled windows (window ① when none is enabled); send `index` to target only one of them.
 
 ```js
 const PROJECTOR_ID = "fklnkmnlobkpoiifnbnemdpamheoanpj";
@@ -54,7 +54,7 @@ await project("updateText", {
 | -------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
 | `text`               | string (required) | Content to display (HTML is sanitized with DOMPurify). `""` = blank screen                 |
 | `markdown`           | boolean           | Parse `text` as [Markdown](https://github.com/markedjs/marked) (tables, lists, checkboxes) |
-| `index`              | `1` \| `2`        | Projection window. If omitted, all enabled windows are updated                             |
+| `index`              | `1` ... `5`       | Projection window. If omitted, all enabled windows are updated                             |
 | `nonBreakingHyphens` | boolean           | Replace `-` with non-breaking hyphens (in text nodes only)                                 |
 
 - tip: wrap paragraphs in a `.singlelines` container to keep each line on one row (font auto-fits screen width)
@@ -75,7 +75,7 @@ await project("updateFrame", { index: 1, url: "" });
 | Payload | Type              | Description                                                                  |
 | ------- | ----------------- | ---------------------------------------------------------------------------- |
 | `url`   | string (required) | `https://` url (or `http://localhost` for local apps). `""` removes the page |
-| `index` | `1` \| `2`        | Projection window. If omitted, all enabled windows are updated               |
+| `index` | `1` ... `5`       | Projection window. If omitted, all enabled windows are updated               |
 
 **Security** – the external page is isolated from the projector:
 
@@ -120,7 +120,7 @@ Works like a 📌 pinned reference: bible.com opens the chapter, selects the ver
 | Payload     | Type              | Description                                                    |
 | ----------- | ----------------- | -------------------------------------------------------------- |
 | `reference` | string (required) | `"John 3:16-18"` or `"JHN 3:16"` (a verse is required)         |
-| `index`     | `1` \| `2`        | Projection window. If omitted, all enabled windows are updated |
+| `index`     | `1` ... `5`       | Projection window. If omitted, all enabled windows are updated |
 
 - the reference is checked first: nothing is projected when it is not valid (`status: 400` / `422`)
 - the response (same as `getVerses`) comes when the projection has started
@@ -148,21 +148,21 @@ function listenVerses() {
 listenVerses();
 ```
 
-One message per window that changed (an external `projectVerses` with an `index` changes only that window):
+One message per window (an external `projectVerses` with an `index` changes only that window):
 
 | Payload     | Type           | Description                                                                                     |
 | ----------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| `index`     | `1` \| `2`     | Projection window                                                                               |
+| `index`     | `1` ... `5`    | Projection window                                                                               |
 | `reference` | string \| null | The reference in the window header as plain text, eg. `"VDC Ioan 3:16-18"`; `null` when cleared |
 | `text`      | string         | The verses as plain text, one verse per line, without verse numbers; `""` when cleared          |
 
 ## Response status codes
 
-| `status` | Meaning                                                        |
-| -------- | -------------------------------------------------------------- |
-| `200`    | Done                                                           |
-| `400`    | Invalid payload (eg. url/index/reference format) – see `error` |
-| `403`    | Unknown action – send `{ action: "help" }` for the list        |
-| `404`    | Window (`index`) is disabled in projector settings             |
-| `422`    | Reference not found (book, chapter or verse) – see `error`     |
-| `500`    | Projection window did not respond – see `error`                |
+| `status` | Meaning                                                           |
+| -------- | ----------------------------------------------------------------- |
+| `200`    | Done                                                              |
+| `400`    | Invalid payload (eg. url/index/reference format) – see `error`    |
+| `403`    | Unknown action – send `{ action: "help" }` for the list           |
+| `404`    | Window (`index`) is disabled or not defined in projector settings |
+| `422`    | Reference not found (book, chapter or verse) – see `error`        |
+| `500`    | Projection window did not respond – see `error`                   |

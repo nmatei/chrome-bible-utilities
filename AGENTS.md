@@ -45,7 +45,7 @@ This is a **Chrome extension** published on the Google Chrome Web Store that hel
 ### Main Features
 
 1. **Verse Selection & Projection**: Users click on verse numbers on bible.com to select and project them
-2. **Multiple Projection Windows**: Supports up to 2 projection windows (Window 1 & Window 2)
+2. **Multiple Projection Windows**: Up to 5 projection windows, each with name, icon, content and slide (`views/common/display-settings.js`); windows 1 and 2 always exist, an index is never renumbered. **Display profiles** (`views/common/profiles.js`) save the windows and their positions for the connected screens
 3. **Parallel Bible Support**: Can display verses in multiple translations/languages simultaneously
 4. **Live Text Projection**: Project custom text/slides with Markdown formatting
 5. **Pin Verses**: Save and quickly access frequently used verse references
@@ -56,6 +56,7 @@ This is a **Chrome extension** published on the Google Chrome Web Store that hel
 - **Content Scripts**: Injected into bible.com pages for verse selection
 - **Background Script**: Service worker handling window management and messaging
 - **Projection Windows**: Popup windows (`views/projector/tab.html`) for displaying verses
+- **Displays Window**: map of the screens, windows and profiles (`views/displays/displays.html`)
 - **Settings Window**: Configuration panel (`views/settings/options.html`)
 
 ### Communication Flow
@@ -79,6 +80,7 @@ chrome.tabs.sendMessage(tab.id, message);
 - `views/background.js`: Service worker for window management
 - `views/projector/`: Projection window HTML/CSS/JS
 - `views/settings/`: Settings panel and user preferences
+- `views/displays/`: Displays page (names, positions, profiles) and the profile bar shared with the popup
 - `views/common/`: Shared utilities and components
 - `views/bibles/`: Bible.com specific selectors and mappings
 - `test/`: Unit and integration tests
@@ -217,6 +219,7 @@ To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Ent
 - `test/integration/`: End-to-end extension testing
 - `npm run test-integration`: runs **all** the integration tests, one after another — every `test/integration/*.mjs`, so a new one is included automatically (it must exit non-zero when it fails); `-- pin` runs only the files with `pin` in the name
 - `npm run test-window-positions` (`test/integration/window-positions.mjs`): Save / Restore positions of the projection windows on the real screens — loads the extension in a temporary Chrome profile over the DevTools protocol, needs 2+ connected screens, moves windows for ~2 min (not run by `npm test`)
+- `npm run test-integration -- display-profiles` (`test/integration/display-profiles.mjs`): Displays page, popup and profiles, with simulated screens (one real screen is enough). `SCREENSHOTS=/folder` saves images of the pages. New integration tests can start from `test/integration/helpers/chrome.mjs`
 - `npm run test-pins` (`test/integration/pin-references.mjs`): pins translated when the version changes (ro, en NIV / NKJV, uk, ru), paste in Add Ref's, click / Shift + Click — real extension in a temporary Chrome profile, on a minimal bible.com page, book names live from the bible.com API. `SLOW=1` to follow it on the screen (not run by `npm test`)
 - `npm run test-integration -- slide-images` (`test/integration/slide-images.mjs`): background images of the slides — export menu, import on another computer with the same account, images uploaded before 2.26.0; run it after changing `views/settings/` (not run by `npm test`)
 - `npm run update-test-books`: refresh `test/unit/bible/version/bookCacheObj.{ro,en,en-NKJV,uk,ru}.json` (real book names, used only by unit tests)

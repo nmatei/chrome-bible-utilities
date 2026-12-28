@@ -11,6 +11,14 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 ## 2.26.0 (soon)
 
+- [x] 🖥 **Up to 5 projection windows** (eg. projector, stage TV, live stream), each with its own **name**, icon, verses (primary / parallel) and slide — the name is shown in the popup, on bible.com and in the title of the window
+- [x] 🖥 **Displays** — a new page (extension icon or Settings on bible.com) with the **map of your screens**: drag each projection window where you want it, or select its screen and Fullscreen / Maximized / Window; **Identify** shows the number of each screen on it
+- [x] 💾 **Profiles** (eg. `Home`, `Church`) — save the windows, their slides and positions, and switch between them from the popup; your saved positions are in the `Default` profile
+  - a screen of the profile that is not connected is shown **disabled** on the map, with its windows: they keep their place until it's connected again
+  - when the screens of another profile are connected, bible.com asks if you want to **switch** to it (or always do it automatically)
+- [x] 🎨 **Settings** (🛠) shows which windows use each slide, and saving no longer changes the slide of all windows: select it for each window from the popup, bible.com or Displays (with only one window enabled, it still gets the slide you edited)
+- [x] 🔌 **External API**: `index` can be `1` to `5`; without `index`, all enabled windows are updated — see [🔌 External API](docs/external-api.md)
+- [x] 🐛 The fullscreen button of the projection window works for its own window, not always for `Window 1`
 - [x] 🔤 **Short texts are projected bigger** — short verses (eg. `John 11:35`) and short **Live Text** (💬) use more of the screen when **Max Font Size** allows it (eg. up to `200` instead of `160` on a Full HD screen); long texts keep the same size. Prefer them smaller? Decrease **Max Font Size** in Settings (🛠)
   - **why not always `200`?** The same size looks very different on a small screen, so the text is never bigger than **1/8 of the window width**: `200` on Full HD (1920px), `160` on 1280px, `128` on 1024px. This way a short text looks about the same on any projector, and a few words are not split on more rows than needed (eg. `Jesus wept.` stays on one row)
 - [x] 🎨 **Background images on more computers** — with the same Chrome account the slides are synchronized, but the images are not: now **Import** (Settings 🛠) adds the missing images to your slides, instead of creating `(copy)` slides that also appeared on the first computer, without image or with a wrong one

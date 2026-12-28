@@ -152,11 +152,26 @@ function getHelpContent() {
               <ul>
                 <li>Select which verses to be projected on this window (<strong>Primary / Parallel</strong>)</li>
                 <li>
-                  There are 2 windows available for projection
-                  (<span class="screen-badge" data-display="1">Window</span> and
-                    <span class="screen-badge" data-display="2">Window</span>
+                  Up to 5 windows are available for projection
+                  (<span class="screen-badge" data-display="1">Window</span>
+                    <span class="screen-badge" data-display="2">Window</span> ...
                   ), <br />
                   each of them could project different content or none based on your needs.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <div class="title">
+                <span class="displays actions row-actions">
+                  <button class="action-btn active">${icons.displays}</button>
+                </span>
+                <strong>Displays</strong>
+              </div>
+              <ul>
+                <li>Add projection windows, name them and <strong>drag</strong> them on the map of your screens</li>
+                <li>
+                  Save <strong>profiles</strong> (eg. Home, Church): the windows, their slides and positions. When the
+                  screens of another profile are connected, the extension asks to switch to it
                 </li>
               </ul>
             </li>

@@ -12,10 +12,15 @@ function createPromptEl(message, actions, title = "") {
   return el;
 }
 
-function simplePrompt(message, _default, placeholder = "") {
+/**
+ * @param {{cancel?: string, maxLength?: number}} [config] - cancel: text of the Cancel button, not shown when missing
+ * @returns {Promise<string|null>} null when canceled
+ */
+function simplePrompt(message, _default, placeholder = "", { cancel = "", maxLength } = {}) {
   return new Promise(function (resolve) {
     const actions = [
-      `<input type="text" id="custom-prompt-input" placeholder="${placeholder}" required>`,
+      `<input type="text" id="custom-prompt-input" placeholder="${placeholder}" ${maxLength ? `maxlength="${maxLength}"` : ""} required>`,
+      ...(cancel ? [`<button name="cancel" class="action-btn" type="button">${cancel}</button>`] : []),
       `<button name="action" class="action-btn" type="submit">OK</button>`
     ];
     const el = createPromptEl(message, actions);
@@ -23,6 +28,10 @@ function simplePrompt(message, _default, placeholder = "") {
     const input = $("#custom-prompt-input");
     input.focus();
     input.value = _default;
+    $("button[name='cancel']", el)?.addEventListener("click", () => {
+      document.body.removeChild(el);
+      resolve(null);
+    });
     $("#custom-prompt").addEventListener("submit", function (e) {
       e.preventDefault();
       const answer = input.value;

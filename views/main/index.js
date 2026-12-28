@@ -27,6 +27,7 @@ window.addEventListener("load", () => {
     makeVerseFocusable();
     syncParallelLines();
     await checkAutoProject();
+    await checkProfileSuggestion();
   }, 100);
 });
 
@@ -34,11 +35,11 @@ window.addEventListener("load", () => {
 // popup or another bible.com tab) and re-project the current selection so the
 // projector reflects the change live.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !changes.displaySettings) return;
-  const newValue = changes.displaySettings.newValue;
-  if (!Array.isArray(newValue)) return;
-  displaySettings = newValue;
-  updateDisplaySettingsButtons(displaySettings);
+  if (area !== "local" || !changes.displayWindows) return;
+  const before = displaySettings;
+  setDisplayWindows(normalizeDisplayWindows(changes.displayWindows.newValue));
+  // eg. only a name or a slide was changed
+  if (displaySettings.every((display, i) => display === before[i])) return;
   const selected = $$(selectedSelector());
   if (selected.length) {
     displayVerses(selected);
@@ -240,30 +241,33 @@ function getDisplayText({ references, versesInfo }) {
 }
 
 async function printSelectedVerses(verses) {
-  // an external projectVerses can target only one window (the other one is left as it is)
+  // an external projectVerses can target only one window (the others are left as they are)
   const only = externalProjectIndex;
-  const [display1, display2] = displaySettings.map((display, i) => (only && only !== i + 1 ? 0 : display));
-  const display1Verses = display1 && verses.length ? getDisplayVerses(verses, display1) : undefined;
-  const display2Verses =
-    display2 === display1 ? display1Verses : display2 && verses.length ? getDisplayVerses(verses, display2) : undefined;
-  const display1Text = display1Verses ? getDisplayText(display1Verses) : "";
-  const display2Text = display2Verses ? getDisplayText(display2Verses) : "";
-  if (display1Text || display2Text) {
+  const displays = displaySettings.map((display, i) => (only && only !== i + 1 ? 0 : display));
+  // windows that display the same thing share the result
+  const byDisplay = {};
+  const getContent = display => {
+    if (!display || !verses.length) {
+      return { text: "" };
+    }
+    if (!byDisplay[display]) {
+      const displayVerses = getDisplayVerses(verses, display);
+      byDisplay[display] = { verses: displayVerses, text: getDisplayText(displayVerses) };
+    }
+    return byDisplay[display];
+  };
+  const contents = displayWindows
+    .filter(({ index }) => !only || only === index)
+    .map(({ index }) => ({ index, ...getContent(displays[index - 1]) }));
+  if (contents.some(({ text }) => text)) {
     // create projector windows first
-    await getProjectTab([display1, display2]);
+    await getProjectTab(displays);
   }
 
-  // TODO improve? performance by checking?
-  //   keep in mind that if index is 'undefined' will project to both windows (with one single event)
-  const events = [];
-  if (only !== 2) {
-    projectText(display1Text, false, 1, true);
-    events.push(getVerseEvent(1, display1Verses));
-  }
-  if (only !== 1) {
-    projectText(display2Text, false, 2, true);
-    events.push(getVerseEvent(2, display2Verses));
-  }
+  const events = contents.map(({ index, text, verses }) => {
+    projectText(text, false, index, true);
+    return getVerseEvent(index, verses);
+  });
   // other extensions connected to background.js hear what bible.com projects
   notifyVersesProjected(events);
 }
@@ -650,7 +654,9 @@ async function initEvents() {
         break;
       }
       case "windowRemoved": {
-        deselectAll();
+        if (!request.payload.keepSelection) {
+          deselectAll();
+        }
         closeProjectTab(request.payload.index);
         sendResponse({ status: 200 });
         break;
@@ -662,6 +668,11 @@ async function initEvents() {
       }
       case "displayReconnected": {
         showDisplayReconnectedToast();
+        sendResponse({ status: 200 });
+        break;
+      }
+      case "profileSuggested": {
+        showProfileSuggestedToast(request.payload);
         sendResponse({ status: 200 });
         break;
       }
@@ -691,32 +702,70 @@ async function initEvents() {
 // screen connected / disconnected or resolution changed (views/background.js -> onDisplayChanged): suggest restoring
 // the projection windows to the position saved by the user (popup: Save positions)
 function showDisplayReconnectedToast() {
+  showDisplaysToast({
+    text: "🖥 Screens changed — restore the projection windows to their saved position?",
+    button: "↺ Restore",
+    onAccept: () => chrome.runtime.sendMessage({ action: "restoreWindowPositions" }),
+    // not asked again for the same positions (ignoring the message is not a refusal)
+    onRefuse: () => chrome.runtime.sendMessage({ action: "dismissRestorePositions" })
+  });
+}
+
+/**
+ * The connected screens are the ones of another profile (views/background.js -> suggestProfile)
+ * @param {{id: string, name: string, autoSwitch: boolean}} profile
+ */
+function showProfileSuggestedToast({ id, name, autoSwitch }) {
+  showDisplaysToast({
+    text: `🖥 These are the screens of the <strong>${escapeRichHtml(name)}</strong> profile. Switch to it?`,
+    option: autoSwitch ? "" : "Switch automatically from now on",
+    button: "Switch",
+    onAccept: async automatically => {
+      if (automatically) {
+        await chrome.runtime.sendMessage({ action: "updateProfile", payload: { id, autoSwitch: true } });
+      }
+      await chrome.runtime.sendMessage({ action: "applyProfile", payload: { id } });
+    },
+    onRefuse: () => chrome.runtime.sendMessage({ action: "dismissProfileSuggestion", payload: { id } })
+  });
+}
+
+function showDisplaysToast({ text, option, button, onAccept, onRefuse }) {
   if (document.hidden) {
     return; // only the visible bible.com tab
   }
-  let toast = $("#display-reconnected-toast");
-  if (toast) {
-    toast.remove();
-  }
-  toast = document.createElement("div");
+  $("#display-reconnected-toast")?.remove();
+  const toast = document.createElement("div");
   toast.id = "display-reconnected-toast";
   toast.className = "display-reconnected-toast";
   toast.innerHTML = `
-    <span class="toast-text">🖥 Screens changed — restore the projection windows to their saved position?</span>
-    <button type="button" class="toast-restore">↺ Restore</button>
+    <span class="toast-text">${text}
+      ${option ? `<label class="toast-option"><input type="checkbox" /> ${option}</label>` : ""}
+    </span>
+    <button type="button" class="toast-restore">${button}</button>
     <button type="button" class="toast-close" title="Close">✕</button>`;
   const close = () => toast.remove();
-  $(".toast-restore", toast).addEventListener("click", async () => {
+  $(".toast-restore", toast).addEventListener("click", () => {
+    const checked = !!$(".toast-option input", toast)?.checked;
     close();
-    await chrome.runtime.sendMessage({ action: "restoreWindowPositions" });
+    onAccept(checked);
   });
-  $(".toast-close", toast).addEventListener("click", async () => {
+  $(".toast-close", toast).addEventListener("click", () => {
     close();
-    // not asked again for the same positions (ignoring the message is not a refusal)
-    await chrome.runtime.sendMessage({ action: "dismissRestorePositions" });
+    onRefuse();
   });
   document.body.appendChild(toast);
   setTimeout(close, 20000);
+}
+
+async function checkProfileSuggestion() {
+  if (document.hidden) {
+    return;
+  }
+  const profile = await chrome.runtime.sendMessage({ action: "getPageSuggestion" });
+  if (profile) {
+    showProfileSuggestedToast(profile);
+  }
 }
 
 function findBookEl(book) {

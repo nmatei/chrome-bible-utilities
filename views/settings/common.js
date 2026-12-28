@@ -113,19 +113,21 @@ export function applyRootStyles(slide, el) {
 /**
  * Initialize the form with the user's option settings
  * @param {Boolean} currentSlide
- * @param {Number} windowIndex - for projector tabs (1 or 2), used to get correct slide
+ * @param {Number} windowIndex - for projector tabs (1 to 5), used to get correct slide
  * @returns {Promise<Object>}
  */
 export async function initUserOptions(currentSlide, windowIndex) {
   const options = await applyLoadOptions(getDefaults(), currentSlide, windowIndex);
   if (currentSlide && windowIndex) {
     // For projector tabs, get the slide for the specific window
-    const selectedIndex = Array.isArray(options.selected)
-      ? options.selected[windowIndex - 1] || 0
-      : options.selected || 0;
-    return options.slides[selectedIndex] || options.slides[0];
+    return options.slides[await getWindowSlideIndex(options.slides, windowIndex)];
   }
   return currentSlide ? options.slides[0] : options; // Fallback for settings
+}
+
+async function getWindowSlideIndex(slides, windowIndex) {
+  const win = (await getDisplayWindows()).find(({ index }) => index === windowIndex);
+  return getSlideIndex(slides, win && win.slide);
 }
 
 async function applyBackgroundImage(options, currentSlide, windowIndex) {
@@ -133,10 +135,7 @@ async function applyBackgroundImage(options, currentSlide, windowIndex) {
 
   if (currentSlide && windowIndex) {
     // For projector tabs, load background image for the specific slide
-    const selectedIndex = Array.isArray(options.selected)
-      ? options.selected[windowIndex - 1] || 0
-      : options.selected || 0;
-    const slide = options.slides[selectedIndex];
+    const slide = options.slides[await getWindowSlideIndex(options.slides, windowIndex)];
     if (slide) {
       const file = await retrieveSlideFile(slide);
       slide.pageBackgroundImage = file ? `url(${file.data})` : "none";
@@ -181,7 +180,8 @@ export async function applyLoadOptions(defaultSlideOptions, currentSlide, window
     await chrome.storage.sync.set({ options });
   }
 
-  options.slides = options.slides.map(slide => ({
+  // options.selected: not used since the windows have their own slide (displayWindows), kept for the older versions
+  options.slides = getSlidesWithIds(options.slides).map(slide => ({
     ...defaultSlideOptions,
     ...slide
   }));

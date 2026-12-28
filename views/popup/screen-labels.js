@@ -1,7 +1,7 @@
 // Real names of the screens (eg. "DELL S2721QS (1)", "Built-in Retina Display").
 // chrome.system.display has no names outside ChromeOS, so they come from the Window
 // Management API (window.getScreenDetails), which needs the user's permission once
-// (views/popup/screen-names.html). Saved in chrome.storage.local (this computer only),
+// (Displays page: Show screen names). Saved in chrome.storage.local (this computer only),
 // by chrome.system.display id, and used by views/background.js (Save / Restore tooltips).
 
 function canReadScreenNames() {

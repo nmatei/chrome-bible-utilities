@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Integration test for Save / Restore positions of the projection windows (popup buttons,
- * views/background.js -> saveWindowPositions / restoreWindowPositions) on the REAL screens.
+ * views/background.js -> saveProfile / restoreWindowPositions / applyProfile) on the REAL screens.
  *
  *   npm run test-window-positions
  *   CHROME_PATH=/path/to/chrome node test/integration/window-positions.mjs
@@ -192,7 +192,7 @@ async function main() {
   for (const [name, saved, moved] of scenarios) {
     await inWorker(placeWindow(1, saved));
     const savedWindow = await inWorker(readWindow(1));
-    await inWorker(`await saveWindowPositions();`);
+    await inWorker(`await saveProfile();`);
     await inWorker(placeWindow(1, moved));
     const status = await inWorker(`return await getPositionsStatus();`);
     const started = Date.now();
@@ -205,21 +205,18 @@ async function main() {
   }
 
   // both windows at once + texts of the popup tooltips
+  await inWorker(`await saveDisplayWindow(2, { display: 1 });`);
   await inWorker(placeWindow(1, on(A, "fullscreen")));
   await inWorker(placeWindow(2, on(B, "normal")));
   const saved1 = await inWorker(readWindow(1));
   const saved2 = await inWorker(readWindow(2));
   // Save / Restore by clicking the popup buttons (also tests their click handlers)
-  const savedAtBefore = await inWorker(
-    `return (await chrome.storage.local.get("savedWindowPositions")).savedWindowPositions.savedAt;`
-  );
-  await inPopup(`await refreshPositionsButtons(); document.getElementById("savePositions").click(); return true;`);
+  const savedAtBefore = await inWorker(`return getActiveProfile(await getProfiles()).savedAt;`);
+  await inPopup(`await refreshWindows(); $('#profileBar [data-key="save"]').click(); return true;`);
   let savedAt = savedAtBefore;
   for (let i = 0; i < 20 && savedAt === savedAtBefore; i++) {
     await sleep(250);
-    savedAt = await inWorker(
-      `return (await chrome.storage.local.get("savedWindowPositions")).savedWindowPositions.savedAt;`
-    );
+    savedAt = await inWorker(`return getActiveProfile(await getProfiles()).savedAt;`);
   }
   check("popup Save button saves the positions", savedAt !== savedAtBefore, { savedAtBefore, savedAt });
   await inWorker(placeWindow(1, on(B, "fullscreen", 50)));
@@ -236,9 +233,9 @@ async function main() {
     status.windows
   );
   const tooltips = await inPopup(`
-    await refreshPositionsButtons();
-    const restore = document.getElementById("restorePositions");
-    return { restore: restore.title, enabled: restore.getAttribute("aria-disabled") === "false", save: document.getElementById("savePositions").title };
+    await refreshWindows();
+    const restore = $('#profileBar [data-key="restore"]');
+    return { restore: restore.title, enabled: restore.getAttribute("aria-disabled") === "false" };
   `);
   console.log("Restore tooltip:\n  " + tooltips.restore.replaceAll("\n", "\n  "));
   check(
@@ -249,38 +246,31 @@ async function main() {
     tooltips
   );
 
-  // short info inside the buttons: "[1] [F] 3·DELL S2721QS (2)" (Save = now, Restore = saved)
-  const infoLines = await inPopup(`
-    const lines = id => [...document.querySelectorAll("#" + id + " .pos-line")].map(l => ({ text: l.textContent, changed: l.classList.contains("changed") }));
-    return { save: lines("savePositionsInfo"), restore: lines("restorePositionsInfo") };
+  // short info of each window: "[F] 3·DELL S2721QS (2)", the saved position is in the tooltip
+  const lines = await inPopup(`
+    return $$(".win-row .pos-line").map(l => ({ text: l.textContent, title: l.title, changed: l.classList.contains("changed") }));
   `);
-  console.log(
-    "Save button:",
-    infoLines.save.map(l => l.text).join(" | "),
-    "\nRestore button:",
-    infoLines.restore.map(l => l.text).join(" | ")
-  );
+  console.log("Windows:", lines.map(l => l.text).join(" | "));
   const screenNumber = text => text.match(/on Screen (\d)/)[1];
   check(
-    "popup buttons show [window] [state] screen per window",
-    infoLines.restore[0].text.startsWith(`[1][F]${screenNumber(status.windows[0].saved)}·`) &&
-      infoLines.restore[1].text.startsWith(`[2][N]${screenNumber(status.windows[1].saved)}·`) &&
-      infoLines.save[0].text.startsWith(`[1][F]${screenNumber(status.windows[0].current)}·`) &&
-      infoLines.restore.every(l => l.changed),
-    infoLines
+    "popup shows [state] screen per window",
+    lines[0].text.startsWith(`[F] ${screenNumber(status.windows[0].current)}·`) &&
+      lines[1].text.startsWith(`[N] ${screenNumber(status.windows[1].current)}·`) &&
+      lines.every((l, i) => l.changed && l.title.includes(`Saved: ${status.windows[i].saved}`)),
+    lines
   );
   if (process.env.SCREENSHOT) {
     // eg. SCREENSHOT=/tmp/popup.png npm run test-window-positions
     const { data } = await send(
       "Page.captureScreenshot",
-      { clip: { x: 0, y: 0, width: 340, height: 220, scale: 2 } },
+      { clip: { x: 0, y: 0, width: 440, height: 400, scale: 2 } },
       popupSession
     );
     fs.writeFileSync(process.env.SCREENSHOT, Buffer.from(data, "base64"));
     console.log("popup screenshot:", process.env.SCREENSHOT);
   }
 
-  await inPopup(`document.getElementById("restorePositions").click(); return true;`);
+  await inPopup(`$('#profileBar [data-key="restore"]').click(); return true;`);
   let restored1, restored2;
   for (let i = 0; i < 30; i++) {
     await sleep(500);
@@ -306,7 +296,7 @@ async function main() {
     { saved1, restored1, saved2, restored2 }
   );
 
-  // "Show screen names" link opens the permission page (the popup closes itself after it)
+  // "Show screen names" link opens the Displays page (the popup closes itself after it)
   await inPopup(
     `document.getElementById("screenNames").hidden = false; document.getElementById("screenNames").click(); return true;`
   ).catch(() => {});
@@ -314,23 +304,21 @@ async function main() {
   for (let i = 0; i < 20 && !namesPage; i++) {
     await sleep(250);
     const { targetInfos } = await send("Target.getTargets");
-    namesPage = targetInfos.find(t => t.type === "page" && t.url === `${origin}/views/popup/screen-names.html`);
+    namesPage = targetInfos.find(t => t.type === "page" && t.url === `${origin}/views/displays/displays.html`);
   }
   let namesList = [];
   if (namesPage) {
     const inNamesPage = await attach(namesPage.targetId);
     await sleep(500);
-    namesList = await inNamesPage(`return [...document.querySelectorAll("#screens li")].map(li => li.textContent);`);
-    console.log("screen-names page:", namesList);
+    namesList = await inNamesPage(
+      `return [...document.querySelectorAll(".map-screen-name")].map(el => el.textContent);`
+    );
+    console.log("Displays page:", namesList);
   }
-  check(
-    "popup Show screen names link opens the screen names page",
-    !!namesPage && namesList.length === displays.length,
-    {
-      namesPage: !!namesPage,
-      namesList
-    }
-  );
+  check("popup Show screen names link opens the Displays page", !!namesPage && namesList.length === displays.length, {
+    namesPage: !!namesPage,
+    namesList
+  });
 
   console.log(failures.length ? `\n${failures.length} FAILED` : "\nALL PASSED");
   return !failures.length;

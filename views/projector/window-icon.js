@@ -1,5 +1,4 @@
 const SIZE = 64;
-const COLORS = { 1: "#1565c0", 2: "#c2410c" };
 
 async function drawLogo(ctx) {
   const logo = new Image();
@@ -16,7 +15,7 @@ function drawNumber(ctx, index) {
   const center = 40;
   ctx.beginPath();
   ctx.arc(center, center, 22, 0, 2 * Math.PI);
-  ctx.fillStyle = COLORS[index] || COLORS[1];
+  ctx.fillStyle = WINDOW_COLORS[index] || WINDOW_COLORS[1];
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#ffffff";
@@ -32,7 +31,7 @@ function drawNumber(ctx, index) {
 /**
  * Window icon (title bar, taskbar): the extension logo with the window number on it,
  * to tell the projection windows apart.
- * @param {Number} index - window 1 or 2
+ * @param {Number} index - window 1 to 5
  */
 export async function showWindowNumber(index) {
   const canvas = document.createElement("canvas");
