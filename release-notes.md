@@ -18,6 +18,7 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 - [x] 💾 **Export** has a menu: **Export All**, **Export Images only** (enough for another computer with the same account) or **Export Settings only**
 - [x] 🖥 **Restore the projection windows?** — closing this message (shown on bible.com when a screen is connected, disconnected or its resolution changes) with `✕` is remembered: it's not shown again for the same window positions until Chrome is restarted; **Restore** is still available from the extension icon
 - [x] 🐛 A clear message when the slides can't be saved because there are too many (Chrome limits the space for synchronized settings)
+- [x] 🎨 **Dark theme for Live Text** — the rich text editor now has a dark background (`#1a1a1a`), light text (`#f9fafb`), and a visible caret; borders are also adjusted for better contrast (Thanks to @JHansenWMI)
 
 ## 2.25.0 (2026-12-26)
 
