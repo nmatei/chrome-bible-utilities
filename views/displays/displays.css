@@ -1,0 +1,218 @@
+/* colors and buttons: views/popup/popup.css */
+body.displays-page {
+  width: auto;
+  min-width: 560px;
+}
+
+.displays-page main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.profile-row,
+.map-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.profile-row .profile-bar {
+  flex: 1;
+}
+
+.displays-page .pos-btn {
+  flex: none;
+  padding: 8px 12px;
+}
+
+.auto-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.map {
+  position: relative;
+  height: clamp(200px, 42vh, 480px);
+  overflow: hidden;
+  background: #121317;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.map-screen {
+  position: absolute;
+  background: linear-gradient(160deg, #3a4a63, #232c3b);
+  border: 2px solid #6b7a94;
+  border-radius: 5px;
+}
+
+/* above the windows (dragged and selected ones too), so the name is always readable */
+.map-screen-name {
+  position: absolute;
+  z-index: 4;
+  top: 2px;
+  left: 2px;
+  max-width: calc(100% - 4px);
+  padding: 1px 5px;
+  background: #232c3be6;
+  border-radius: 3px;
+  pointer-events: none;
+  overflow: hidden;
+  color: #d5dbe6;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px;
+  overflow: hidden;
+  background: #000000a6;
+  color: var(--text);
+  border: 2px solid var(--windowColor);
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.map .map-window {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+
+.map-window.selected {
+  z-index: 2;
+  outline: 2px solid #ffffff;
+}
+
+.map-window.off {
+  opacity: 0.55;
+}
+
+.map-window.dragging {
+  z-index: 3;
+  cursor: grabbing;
+  opacity: 0.8;
+}
+
+/* not connected now: where the windows are saved */
+.map-screen.missing {
+  background: repeating-linear-gradient(135deg, #1d2027 0 8px, #17191f 8px 16px);
+  border-style: dashed;
+  border-color: #4a5160;
+}
+
+.map-screen.missing .map-screen-name {
+  background: #17191fe6;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.map .map-window.missing {
+  border-style: dashed;
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.map-window > * {
+  pointer-events: none;
+}
+
+.map-window-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.map-window > .resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, transparent 50%, var(--windowColor) 50%);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tray .map-window {
+  padding: 6px 10px;
+  border-style: dashed;
+  cursor: pointer;
+}
+
+.tray small {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.map-actions .message {
+  flex: 1;
+  color: var(--muted);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 20px;
+  padding: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.details h2 {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.details h2 .pos-btn {
+  margin-left: auto;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-label {
+  flex: none;
+  width: 60px;
+  color: var(--muted);
+}
+
+.field > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.field input[type="text"] {
+  padding: 6px 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}

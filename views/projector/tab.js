@@ -25,10 +25,13 @@ const animateKeys = {
 const isMac = /(Mac)/i.test(navigator.platform);
 
 let slide;
+// name, slide... of this window, see views/common/display-settings.js
+let displayWindow = {};
 let maxFontSize;
 
 // Load slide after displayIndex is properly set
 async function loadSlideForWindow() {
+  displayWindow = await getOwnWindow();
   slide = await initUserOptions(true, displayIndex);
   maxFontSize = getMaxFontSize(slide);
   applyRootStyles(slide);
@@ -119,7 +122,7 @@ function updateText(text, markdown, nonBreakingHyphens = false) {
 }
 
 // Reload the slide for this window
-function reloadSlide(sendResponse) {
+function reloadSlide(sendResponse = () => {}) {
   loadSlideForWindow()
     .then(() => {
       adjustRefFontSize();
@@ -129,6 +132,32 @@ function reloadSlide(sendResponse) {
     .catch(error => {
       sendResponse({ status: 500, error: error.message });
     });
+}
+
+async function getOwnWindow() {
+  const windows = await getDisplayWindows();
+  return windows.find(({ index }) => index === displayIndex) || { index: displayIndex, name: "" };
+}
+
+// Title and icon tell the projection windows apart.
+// Chrome on macOS doesn't show the page icon in the title bar of popup windows -> number emoji in title.
+// The icon is set there too: harmless, and if Chrome shows it one day, only the emoji must be removed.
+function updateTitle() {
+  const emoji = isMac ? `${displayIndex}\uFE0F\u20E3 ` : "";
+  document.title = `${emoji}Bible - ${getWindowName(displayWindow)}`;
+}
+
+// renamed or another slide was selected (popup, bible.com, Displays, another profile)
+async function onDisplayWindowsChanged() {
+  const { name, slide: slideId } = displayWindow;
+  const changed = await getOwnWindow();
+  displayWindow = changed;
+  if (changed.name !== name) {
+    updateTitle();
+  }
+  if (changed.slide !== slideId) {
+    reloadSlide();
+  }
 }
 
 function updateTextEvent({ index, text, markdown, nonBreakingHyphens }, sendResponse) {
@@ -174,22 +203,16 @@ function initRuntimeEvents() {
         break;
       }
       case "previewRootStyles": {
-        setRootStyles(request.payload);
+        const { slide: preview, windows } = request.payload;
+        if (!windows.includes(displayIndex)) {
+          sendResponse({ status: 201 });
+          break;
+        }
+        setRootStyles(preview);
         maxFontSize = getMaxFontSize(slide);
         adjustRefFontSize();
         adjustBodySize(slide, maxFontSize);
         sendResponse({ status: 200 });
-        break;
-      }
-      case "slideSelectionChanged": {
-        const { windowIndex } = request.payload;
-
-        if (windowIndex === displayIndex) {
-          reloadSlide(sendResponse);
-          return true; // Will respond asynchronously
-        } else {
-          sendResponse({ status: 200 });
-        }
         break;
       }
       case "resetRootStyles": {
@@ -202,6 +225,11 @@ function initRuntimeEvents() {
 
 function initEvents() {
   initRuntimeEvents();
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.displayWindows) {
+      onDisplayWindowsChanged();
+    }
+  });
   // TODO check if we want to have clock?
   initClock();
   const dockBar = createDockBar();
@@ -250,8 +278,7 @@ function initEvents() {
     fullScreenBtn.innerText = "⌃⌘F";
   }
   fullScreenBtn.addEventListener("click", () => {
-    // TODO need to support multiple projectors
-    toggleFullScreen(1);
+    toggleFullScreen(displayIndex);
   });
 
   setTimeout(() => {
@@ -394,15 +421,11 @@ function initClock() {
 }
 
 async function start() {
-  // Set title and icon based on displayIndex
-  // Chrome on macOS doesn't show the page icon in the title bar of popup windows -> number emoji in title.
-  // The icon is set there too: harmless, and if Chrome shows it one day, only the emoji must be removed.
-  const emoji = isMac ? (displayIndex === 2 ? "2️⃣ " : "1️⃣ ") : "";
-  document.title = `${emoji}Bible - Window ${displayIndex}`;
   showWindowNumber(displayIndex).catch(e => console.warn("could not set the window icon", e));
 
   // Load slide for this window
   await loadSlideForWindow();
+  updateTitle();
 
   initEvents();
 }

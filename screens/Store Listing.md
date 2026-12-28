@@ -22,6 +22,7 @@ Project Scripture from bible.com directly to your screen or projector with just 
 • 💬 Live Text Projection - Project custom messages, announcements, or lyrics with Markdown support
 • 📌 Pin Your Favorites - Save and quickly access frequently used verses and references
 • 🌍 Parallel Bible Support - Display multiple translations or languages at once
+• 🖥 Up to 5 Projection Windows - Name them, arrange them on a map of your screens and save profiles (eg. Home, Church)
 • 🎨 Fully Customizable - Control fonts, colors, backgrounds, and layouts to match your church style
 • ⌨️ Smart Keyboard Navigation - Navigate verses, multi-select, and control display with intuitive shortcuts
 • 🧰 One-Click Setup - A toolbar popup that opens bible.com and your projection screens together, ready to go

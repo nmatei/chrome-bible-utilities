@@ -1,16 +1,24 @@
-importScripts("common/utilities.js", "common/display-settings.js");
+importScripts("common/utilities.js", "common/display-settings.js", "common/profiles.js");
 
 const BIBLE_TABS_URL = ["https://www.bible.com/bible*", "https://www.bible.com/*/bible*"];
 const BIBLE_DEFAULT_URL = "https://www.bible.com/bible";
 
 const projectorPage = "views/projector/tab.html";
 const settingsPage = "views/settings/options.html";
+const displaysPage = "views/displays/displays.html";
+const identifyPage = "views/displays/identify.html";
 
 const projectorStorageKey = "projectorWindow";
 const settingsStorageKey = "settingsWindow";
-const projectorWindows = [projectorStorageKey, projectorStorageKey + "2"];
-const allWindows = [...projectorWindows, settingsStorageKey];
-const savedPositionsKey = "savedWindowPositions";
+const displaysStorageKey = "displaysWindow";
+// projectorWindow, projectorWindow2 ... projectorWindow5
+const projectorWindows = Array.from({ length: MAX_WINDOWS }, (_, i) => getWindowKey(i + 1));
+const allWindows = [...projectorWindows, settingsStorageKey, displaysStorageKey];
+const profilesKey = "displayProfiles";
+
+function getWindowKey(index) {
+  return projectorStorageKey + (index === 1 ? "" : index);
+}
 
 const postCreateWindowStates = ["maximized", "fullscreen"];
 const ignoreCreateWindowStates = [...postCreateWindowStates, "minimized"];
@@ -82,26 +90,76 @@ async function changeWindowsBounds(win) {
   }
 }
 
-// ----- saved positions of the projection windows (popup: Save / Restore) -----
-// projectorWindow[2] keeps tracking the last position automatically (also when Chrome
-// opens the window on another screen because the external screen was not connected yet);
-// savedWindowPositions is the position chosen by the user, changed only by "Save".
-
-chrome.runtime.onInstalled.addListener(() => {
-  initSavedPositions();
-});
+// ----- display profiles: windows and their positions (popup, Displays: Save / Restore) -----
+// projectorWindow[2-5] keep tracking the last position automatically (also when Chrome opens the window on
+// another screen because the external screen was not connected yet) and displayWindows the current settings;
+// the active profile is what the user chose to keep, changed only by "Save".
 
 // a screen was (re)connected / disconnected, or its resolution / arrangement changed
 if (chrome.system && chrome.system.display) {
-  chrome.system.display.onDisplayChanged.addListener(debounce(onDisplayChanged, 1500));
+  let changes = 0;
+  const checkScreens = debounce(change => onDisplayChanged(() => change === changes), 1500);
+  chrome.system.display.onDisplayChanged.addListener(() => checkScreens(++changes));
+}
+
+// the computer can be opened directly where other screens are connected
+chrome.runtime.onStartup.addListener(() => {
+  suggestProfile();
+});
+
+async function getProfiles() {
+  await localDataReady;
+  const data = (await chrome.storage.local.get(profilesKey))[profilesKey];
+  if (data && data.profiles && data.profiles.length) {
+    const active = data.profiles.some(({ id }) => id === data.active) ? data.active : data.profiles[0].id;
+    return { ...data, active };
+  }
+  const profile = { ...createProfile("Default"), windows: await getDisplayWindows() };
+  return { active: profile.id, profiles: [profile] };
+}
+
+function createProfile(name) {
+  return { id: createProfileId(), name, autoSwitch: false, savedAt: Date.now(), screens: null, windows: [] };
+}
+
+async function saveProfiles(data) {
+  await chrome.storage.local.set({ [profilesKey]: data });
+}
+
+function getActiveProfile({ active, profiles }) {
+  return profiles.find(({ id }) => id === active);
+}
+
+let profilesQueue = Promise.resolve();
+
+// the changes of the profiles run one after another
+function queueProfiles(fn) {
+  const result = profilesQueue.then(fn);
+  profilesQueue = result.catch(() => {});
+  return result;
+}
+
+// saved position of each window, on the screens connected now: { index: bounds }
+function getSavedBounds(profile, screens) {
+  return Object.fromEntries(
+    profile.windows.map(win => [win.index, pickWindowBounds(adaptBounds(win.bounds, win.screen, screens))])
+  );
+}
+
+async function getConnectedScreens() {
+  const displays = await getDisplays();
+  const labels = await getScreenLabels();
+  return { displays, screens: getScreensInfo(displays, labels), described: describeDisplays(displays, labels) };
 }
 
 // current and saved position of each projection window
 async function getPositionsSnapshot() {
-  const saved = await initSavedPositions();
+  const profile = getActiveProfile(await getProfiles());
+  const { screens } = await getConnectedScreens();
+  const saved = getSavedBounds(profile, screens);
   const snapshot = {};
-  for (const key of projectorWindows) {
-    snapshot[key] = { current: await getCurrentBounds(key), saved: pickWindowBounds(saved[key]) };
+  for (const [i, key] of projectorWindows.entries()) {
+    snapshot[key] = { current: await getCurrentBounds(key), saved: saved[i + 1] || null };
   }
   return snapshot;
 }
@@ -120,22 +178,29 @@ async function isRestoreDismissed() {
   }
   const snapshot = await getPositionsSnapshot();
   return projectorWindows.every(key =>
-    ["current", "saved"].every(type => !windowBoundsDiffer(snapshot[key][type], dismissedRestore[key][type]))
+    ["current", "saved"].every(type => !windowBoundsDiffer(snapshot[key][type], dismissedRestore[key]?.[type]))
   );
 }
 
-async function onDisplayChanged() {
+async function onDisplayChanged(isLastChange) {
+  if (await suggestProfile(isLastChange)) {
+    return;
+  }
   const status = await getPositionsStatus();
   if (status.canRestore) {
-    await chrome.storage.session.set({ displayReconnected: true });
-    await chrome.action.setBadgeBackgroundColor({ color: "#2ca9bc" });
-    await chrome.action.setBadgeText({ text: "↺" });
+    await showBadge();
     if (!(await isRestoreDismissed())) {
       await notifyAllWindows({ action: "displayReconnected" });
     }
   } else {
     await clearReconnectedBadge();
   }
+}
+
+async function showBadge() {
+  await chrome.storage.session.set({ displayReconnected: true });
+  await chrome.action.setBadgeBackgroundColor({ color: "#2ca9bc" });
+  await chrome.action.setBadgeText({ text: "↺" });
 }
 
 async function clearReconnectedBadge() {
@@ -147,28 +212,72 @@ async function clearReconnectedBadgeIfNotNeeded() {
   const { displayReconnected } = await chrome.storage.session.get("displayReconnected");
   if (displayReconnected) {
     const status = await getPositionsStatus();
-    if (!status.canRestore) {
+    if (!status.canRestore && !status.suggestion) {
       await clearReconnectedBadge();
     }
   }
 }
 
-// first run: the positions already tracked in storage become the saved ones
-async function initSavedPositions() {
-  await localDataReady;
-  const data = await chrome.storage.local.get([savedPositionsKey, ...projectorWindows]);
-  if (data[savedPositionsKey]) {
-    return data[savedPositionsKey];
+// a profile that switches automatically waits: a screen can disconnect only for a moment
+const autoSwitchDelay = 5000;
+
+/**
+ * When the connected screens are the ones of another profile: ask to switch to it, or switch (autoSwitch).
+ * @param {function(): boolean} isLastChange - false when the screens changed again meanwhile
+ * @returns {Promise<Boolean>} true when there is such a profile
+ */
+async function suggestProfile(isLastChange = () => true) {
+  const { suggestion, settingsChanged } = await getPositionsStatus();
+  if (!suggestion) {
+    return false;
   }
-  const saved = { savedAt: Date.now() };
-  projectorWindows.forEach(key => {
-    const bounds = pickWindowBounds(data[key]);
-    if (bounds) {
-      saved[key] = bounds;
+  await showBadge();
+  if (suggestion.autoSwitch && !settingsChanged) {
+    await wait(autoSwitchDelay);
+    const status = isLastChange() ? await getPositionsStatus() : {};
+    if (status.suggestion && status.suggestion.id === suggestion.id && !status.settingsChanged) {
+      await switchProfile(suggestion.id);
     }
-  });
-  await chrome.storage.local.set({ [savedPositionsKey]: saved });
-  return saved;
+    return true;
+  }
+  const { profileSuggestion } = await chrome.storage.session.get("profileSuggestion");
+  if (!(await isSameSuggestion(profileSuggestion, suggestion)) || !profileSuggestion.dismissed) {
+    await notifyAllWindows({ action: "profileSuggested", payload: suggestion });
+  }
+  return true;
+}
+
+async function isSameSuggestion(saved, suggestion) {
+  const { screens } = await getConnectedScreens();
+  return !!saved && saved.id === suggestion.id && matchScreens(saved.screens, screens);
+}
+
+// bible.com was loaded: ask only once for the same screens, it can be reloaded many times
+async function getPageSuggestion() {
+  const { suggestion, settingsChanged } = await getPositionsStatus();
+  if (!suggestion || (suggestion.autoSwitch && !settingsChanged)) {
+    if (suggestion) {
+      suggestProfile();
+    }
+    return null;
+  }
+  const { profileSuggestion } = await chrome.storage.session.get("profileSuggestion");
+  if (await isSameSuggestion(profileSuggestion, suggestion)) {
+    return null;
+  }
+  await rememberSuggestion(suggestion.id, false);
+  return suggestion;
+}
+
+async function rememberSuggestion(id, dismissed) {
+  const { screens } = await getConnectedScreens();
+  await chrome.storage.session.set({ profileSuggestion: { id, screens, dismissed } });
+}
+
+// 'x' on the page message: don't ask again for the same profile and screens
+async function dismissProfileSuggestion({ id }) {
+  await rememberSuggestion(id, true);
+  await notifyAllWindows({ action: "hideDisplayReconnected" });
 }
 
 // position of the open window, or the last one tracked in storage
@@ -196,71 +305,293 @@ function getWindowScreen(bounds, displays, described) {
   return display ? described[displays.indexOf(display)] : null;
 }
 
+// The projection windows (now and saved in the active profile), the profiles and the screens:
+// everything shown by the popup and by the Displays page
 async function getPositionsStatus() {
-  const saved = await initSavedPositions();
-  const displays = await getDisplays();
-  const described = describeDisplays(displays, await getScreenLabels());
+  const data = await getProfiles();
+  const profile = getActiveProfile(data);
+  const { displays, screens, described } = await getConnectedScreens();
+  const savedBounds = getSavedBounds(profile, screens);
+  const displayWindows = await getDisplayWindows();
   const { displayReconnected } = await chrome.storage.session.get("displayReconnected");
-  let canSave = false;
+  let positionsChanged = false;
   let canRestore = false;
   const windows = [];
-  for (const [i, key] of projectorWindows.entries()) {
-    const { win, settings } = await getWindowByKey(key);
+  for (const displayWindow of displayWindows) {
+    const { index } = displayWindow;
+    const { win, settings } = await getWindowByKey(getWindowKey(index));
     const current = pickWindowBounds(win) || pickWindowBounds(settings);
-    const savedBounds = saved[key];
-    const savedOnDisplay = !!savedBounds && isOnConnectedDisplay(savedBounds, displays);
-    const changed = !!current && windowBoundsDiffer(current, savedBounds);
+    const saved = savedBounds[index] || null;
+    const savedOnDisplay = !!saved && isOnConnectedDisplay(saved, displays);
+    const changed = !!current && windowBoundsDiffer(current, saved);
     if (changed) {
-      canSave = true;
+      positionsChanged = true;
       if (savedOnDisplay) {
         canRestore = true;
       }
     }
-    let savedScreen = savedBounds ? getWindowScreen(savedBounds, displays, described) : null;
-    if (!savedScreen && saved.screens && saved.screens[key]) {
+    let savedScreen = saved ? getWindowScreen(saved, displays, described) : null;
+    if (saved && !savedScreen) {
       // saved on a screen that is not connected now -> name remembered on save
-      savedScreen = { name: saved.screens[key].name };
+      const { screen } = profile.windows.find(w => w.index === index);
+      savedScreen = screen ? { name: screen.name } : null;
     }
-    const currentScreen = current ? getWindowScreen(current, displays, described) : null;
+    let currentScreen = current ? getWindowScreen(current, displays, described) : null;
+    if (current && !currentScreen && !changed) {
+      currentScreen = savedScreen; // closed, waiting for its screen to be connected
+    }
     windows.push({
-      index: i + 1,
+      ...displayWindow,
       open: !!win,
       changed,
       current: current ? formatWindowPosition(current, currentScreen) : null,
-      saved: savedBounds ? formatWindowPosition(savedBounds, savedScreen) : null,
+      saved: saved ? formatWindowPosition(saved, savedScreen) : null,
       savedOnDisplay,
-      // short info on the popup buttons: state + screen {number, name}
+      bounds: current,
+      // short info in the popup and Displays: state + screen {number, name}
       currentInfo: current ? { state: current.state || "normal", screen: currentScreen } : null,
-      savedInfo: savedBounds ? { state: savedBounds.state || "normal", screen: savedScreen } : null
+      savedInfo: saved ? { state: saved.state || "normal", screen: savedScreen } : null
     });
   }
+  const settingsChanged = windowSettingsDiffer(displayWindows, profile.windows);
+  const sameScreens = matchScreens(profile.screens, screens);
+  const suggestion = findMatchingProfile(data, screens);
   return {
-    canSave,
+    // saving also remembers the connected screens
+    canSave: positionsChanged || settingsChanged || !sameScreens,
     canRestore,
+    settingsChanged,
+    modified: positionsChanged || settingsChanged,
+    // the active profile was saved for other screens
+    otherScreens: !!profile.screens && !sameScreens,
     reconnected: !!displayReconnected && canRestore,
+    suggestion: suggestion && { id: suggestion.id, name: suggestion.name, autoSwitch: suggestion.autoSwitch },
+    profile: { id: profile.id, name: profile.name },
+    profiles: data.profiles.map(({ id, name, autoSwitch, screens: saved }) => ({
+      id,
+      name,
+      autoSwitch,
+      matches: matchScreens(saved, screens)
+    })),
+    displays: displays.map(({ bounds, workArea, isPrimary }, i) => ({
+      ...described[i],
+      bounds,
+      workArea: workArea || bounds,
+      isPrimary
+    })),
+    missingScreens: describeMissingScreens(profile, screens, displayWindows),
     windows
   };
 }
 
-async function saveWindowPositions() {
-  const displays = await getDisplays();
-  const described = describeDisplays(displays, await getScreenLabels());
-  const saved = { savedAt: Date.now(), screens: {} };
-  for (const key of projectorWindows) {
-    const bounds = await getCurrentBounds(key);
-    if (bounds) {
-      saved[key] = bounds;
-      const screen = getWindowScreen(bounds, displays, described);
-      if (screen) {
-        // to name the screen also when it is not connected
-        saved.screens[key] = { id: screen.id, name: screen.name };
-      }
+// screens of the profile that are not connected now, with the windows saved on them
+function describeMissingScreens(profile, screens, displayWindows) {
+  const offset = getScreensOffset(profile.screens, screens);
+  const move = ({ left, top, ...bounds }) => ({ ...bounds, left: left + offset.left, top: top + offset.top });
+  return getMissingScreens(profile.screens, screens).map(({ id, label, isInternal, left, top, width, height }) => {
+    const bounds = move({ left, top, width, height });
+    return {
+      id,
+      name: getDisplayName({ id, isInternal, bounds }, { [id]: label }),
+      bounds,
+      windows: profile.windows
+        .filter(win => win.bounds && win.screen && win.screen.id === id)
+        .filter(win => displayWindows.some(({ index }) => index === win.index))
+        .map(win => ({ index: win.index, bounds: move(win.bounds) }))
+    };
+  });
+}
+
+// the current windows and positions, for a profile (previous: its content until now)
+async function getCurrentProfileContent({ windows: previous = [], screens: previousScreens } = {}) {
+  const { displays, screens, described } = await getConnectedScreens();
+  const windows = [];
+  const waiting = []; // screens not connected, that still have windows
+  for (const win of await getDisplayWindows()) {
+    const old = previous.find(({ index }) => index === win.index) || {};
+    const bounds = await getCurrentBounds(getWindowKey(win.index));
+    const display = findWindowDisplay(bounds, displays);
+    const i = displays.indexOf(display);
+    const keepsPosition = !display && (!bounds || !windowBoundsDiffer(bounds, old.bounds));
+    if (keepsPosition && old.screen) {
+      waiting.push(old.screen.id);
+    }
+    windows.push({
+      ...pickWindowSettings(win),
+      bounds: bounds || old.bounds || null,
+      // name: to show it also when the screen is not connected
+      screen: display ? { ...screens[i], name: described[i].name } : (keepsPosition && old.screen) || null
+    });
+  }
+  // a screen only disconnected now stays in the profile; with other screens connected, the profile is for those
+  const missing = getMissingScreens(previousScreens, screens);
+  const onlyMissing = !!previousScreens && previousScreens.length - missing.length === screens.length;
+  const allScreens = [...screens, ...(onlyMissing ? missing.filter(({ id }) => waiting.includes(id)) : [])];
+  return { savedAt: Date.now(), usedAt: Date.now(), screens: allScreens.length ? allScreens : null, windows };
+}
+
+async function clearRestoreMessages() {
+  await chrome.storage.session.remove("dismissedRestore");
+  await clearReconnectedBadgeIfNotNeeded();
+  await notifyAllWindows({ action: "hideDisplayReconnected" });
+}
+
+/**
+ * Save the current windows and positions in the active profile, or in a new one
+ * @param {{name?: string}} [payload] - name of the new profile
+ */
+async function saveProfile({ name } = {}) {
+  const data = await getProfiles();
+  const profile = name ? createProfile(name) : getActiveProfile(data);
+  const saved = { ...profile, ...(await getCurrentProfileContent(name ? {} : profile)) };
+  await saveProfiles({
+    active: saved.id,
+    profiles: name ? [...data.profiles, saved] : data.profiles.map(p => (p.id === saved.id ? saved : p))
+  });
+  await clearRestoreMessages();
+}
+
+/**
+ * @param {{id: string, name?: string, autoSwitch?: boolean}} payload
+ */
+async function updateProfile({ id, name, autoSwitch }) {
+  const data = await getProfiles();
+  await saveProfiles({
+    ...data,
+    profiles: data.profiles.map(profile =>
+      profile.id === id
+        ? { ...profile, name: name || profile.name, autoSwitch: autoSwitch ?? profile.autoSwitch }
+        : profile
+    )
+  });
+}
+
+async function deleteProfile({ id }) {
+  const data = await getProfiles();
+  if (id === data.active) {
+    throw new Error("The active profile can't be deleted");
+  }
+  await saveProfiles({ ...data, profiles: data.profiles.filter(profile => profile.id !== id) });
+}
+
+function switchProfile(id) {
+  return queueProfiles(() => applyProfile(id));
+}
+
+// The windows, slides and positions of a profile (also for the active one, to undo the changes not saved)
+async function applyProfile(id) {
+  const data = await getProfiles();
+  const profile = data.profiles.find(p => p.id === id);
+  if (!profile) {
+    throw new Error("Profile not found");
+  }
+  const { displays, screens } = await getConnectedScreens();
+  const savedBounds = getSavedBounds(profile, screens);
+  const windows = normalizeDisplayWindows(profile.windows.map(pickWindowSettings));
+  const isEnabled = index => windows.some(win => win.index === index && win.display !== 0);
+
+  // 1. positions first: a window opened meanwhile (eg. by bible.com) is created there
+  const open = {};
+  for (const [i, key] of projectorWindows.entries()) {
+    const index = i + 1;
+    const { win, settings } = await getWindowByKey(key);
+    if (win) {
+      open[index] = win;
+    }
+    // closed window: also when its screen is not connected, it waits there (see findOrCreateWindow)
+    if (isOnConnectedDisplay(savedBounds[index], displays) || (!win && savedBounds[index])) {
+      await setWindowSettings(key, { ...settings, ...savedBounds[index] });
     }
   }
-  await localDataReady;
-  await chrome.storage.local.set({ [savedPositionsKey]: saved });
-  await chrome.storage.session.remove("dismissedRestore");
-  await clearReconnectedBadge();
+
+  // 2. the windows not used by this profile
+  for (const index of Object.keys(open).map(Number)) {
+    if (!isEnabled(index)) {
+      await closeProjectorWindow(index);
+    }
+  }
+
+  // 3. bible.com projects again the selected verses, the open windows change their slide and title
+  await saveDisplayWindows(windows);
+  await saveProfiles({
+    active: id,
+    profiles: data.profiles.map(p => (p === profile ? { ...p, usedAt: Date.now() } : p))
+  });
+
+  // 4. move the open windows; the missing ones are opened only when the user is already projecting
+  const isProjecting = Object.keys(open).length > 0;
+  for (const index of windows.map(win => win.index).filter(isEnabled)) {
+    const key = getWindowKey(index);
+    try {
+      if (!open[index]) {
+        isProjecting && (await openProjector(index));
+      } else if (isOnConnectedDisplay(savedBounds[index], displays)) {
+        await moveWindow(open[index].id, savedBounds[index], displays);
+      }
+    } catch (e) {
+      console.warn("could not restore window", key, e);
+    }
+  }
+  await clearRestoreMessages();
+}
+
+// closed by a setting, not by the user: the verses selected on bible.com stay projected in the other windows
+async function closeProjectorWindow(index) {
+  const { win } = await getWindowByKey(getWindowKey(index));
+  if (win) {
+    await closeWindowByKey(getWindowKey(index));
+    await notifyAllWindows({ action: "windowRemoved", payload: { id: win.id, index, keepSelection: true } });
+  }
+}
+
+async function removeDisplayWindow({ index }) {
+  if (!isWindowIndex(index) || index <= 2) {
+    throw new Error("Only windows 3 to 5 can be removed");
+  }
+  await changeDisplayWindows(windows => windows.filter(win => win.index !== index));
+  await closeProjectorWindow(index);
+  await chrome.storage.local.remove(getWindowKey(index));
+}
+
+/**
+ * Position chosen in Displays: an open window is moved, a closed one will be opened there
+ */
+async function setWindowPosition({ index, bounds }) {
+  const key = getWindowKey(index);
+  const { win, settings } = await getWindowByKey(key);
+  await setWindowSettings(key, { ...settings, ...bounds });
+  if (win) {
+    await moveWindow(win.id, bounds, await getDisplays());
+  }
+}
+
+// the number of each screen, shown on it for a few seconds
+function identifyScreens() {
+  return runOnce("identify", async () => {
+    const { displays, described } = await getConnectedScreens();
+    const size = { width: 420, height: 300 };
+    const previous = await chrome.windows.getLastFocused().catch(() => null);
+    const windows = await Promise.allSettled(
+      displays.map((display, i) => {
+        const { number, name } = described[i];
+        const params = new URLSearchParams({ number, name });
+        return chrome.windows.create({
+          url: `${chrome.runtime.getURL(identifyPage)}?${params}`,
+          type: "popup",
+          focused: true, // else it opens under the focused window (eg. the Displays page)
+          ...centerOnDisplay(size, display)
+        });
+      })
+    );
+    await wait(3000);
+    const opened = windows.filter(w => w.status === "fulfilled").map(w => w.value);
+    const focused = await chrome.windows.getLastFocused().catch(() => null);
+    await closeWindows(opened);
+    // back to the window used before, if the user didn't select another one meanwhile
+    if (previous && focused && opened.some(({ id }) => id === focused.id)) {
+      await chrome.windows.update(previous.id, { focused: true }).catch(() => {});
+    }
+  });
 }
 
 // chrome.windows.update resolves before the window is really changed: on macOS Chrome
@@ -328,10 +659,11 @@ async function moveWindow(id, bounds, displays) {
 }
 
 async function restoreWindowPositions() {
-  const saved = await initSavedPositions();
-  const displays = await getDisplays();
-  for (const key of projectorWindows) {
-    const bounds = saved[key];
+  const profile = getActiveProfile(await getProfiles());
+  const { displays, screens } = await getConnectedScreens();
+  const saved = getSavedBounds(profile, screens);
+  for (const [i, key] of projectorWindows.entries()) {
+    const bounds = saved[i + 1];
     if (!bounds || !isOnConnectedDisplay(bounds, displays)) {
       continue;
     }
@@ -349,8 +681,7 @@ async function restoreWindowPositions() {
       }
     }
   }
-  await chrome.storage.session.remove("dismissedRestore");
-  await clearReconnectedBadge();
+  await clearRestoreMessages();
 }
 
 // https://stackoverflow.com/questions/11555051/chrome-extension-update-notification
@@ -368,12 +699,31 @@ async function restoreWindowPositions() {
 //   }, 5000);
 // });
 
+// simple actions: payload -> nothing to return
+const displayActions = {
+  saveProfile: payload => queueProfiles(() => saveProfile(payload)),
+  applyProfile: ({ id }) => switchProfile(id),
+  updateProfile: payload => queueProfiles(() => updateProfile(payload)),
+  deleteProfile: payload => queueProfiles(() => deleteProfile(payload)),
+  restoreWindowPositions,
+  dismissRestorePositions,
+  dismissProfileSuggestion,
+  removeDisplayWindow,
+  setWindowPosition,
+  identifyScreens
+};
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (Object.hasOwn(displayActions, request.action)) {
+    displayActions[request.action](request.payload).then(
+      () => sendResponse({ status: 200 }),
+      error => sendResponse({ status: 500, error: error.message })
+    );
+    return true;
+  }
   switch (request.action) {
     case "createTab": {
-      const index = request.payload.index || 1;
-      const key = projectorStorageKey + (index === 1 ? "" : index);
-      getWindow(key, settings => createProjectorTab(settings, index)).then(
+      openProjector(request.payload.index || 1).then(
         win => sendResponse({ status: 200, id: win.id }),
         error => sendResponse({ status: 500, error: error.message })
       );
@@ -408,31 +758,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       });
       return true;
     }
-    case "saveWindowPositions": {
-      saveWindowPositions().then(
-        () => sendResponse({ status: 200 }),
-        error => sendResponse({ status: 500, error: error.message })
-      );
-      return true;
-    }
-    case "restoreWindowPositions": {
-      restoreWindowPositions().then(
-        () => sendResponse({ status: 200 }),
-        error => sendResponse({ status: 500, error: error.message })
-      );
-      return true;
-    }
-    case "dismissRestorePositions": {
-      dismissRestorePositions().then(
-        () => sendResponse({ status: 200 }),
-        error => sendResponse({ status: 500, error: error.message })
-      );
+    case "getPageSuggestion": {
+      getPageSuggestion().then(sendResponse, () => sendResponse(null));
       return true;
     }
     case "fullscreen": {
-      const index = request.payload.index || 1;
-      const key = projectorStorageKey + (index === 1 ? "" : index);
-      getWindowByKey(key)
+      getWindowByKey(getWindowKey(request.payload.index || 1))
         .then(async ({ win }) => {
           if (!win) {
             sendResponse({ status: 404 });
@@ -446,8 +777,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         .catch(e => sendResponse({ status: 404, error: e.message }));
       return true;
     }
+    case "createDisplaysTab":
     case "createSettingsTab": {
-      getWindow(settingsStorageKey, createSettingsTab)
+      (request.action === "createDisplaysTab"
+        ? getWindow(displaysStorageKey, createDisplaysTab)
+        : getWindow(settingsStorageKey, createSettingsTab)
+      )
         .then(async win => {
           await chrome.windows.update(win.id, { focused: true });
           sendResponse({
@@ -490,45 +825,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       });
       sendResponse({ status: 200 });
       break;
-    }
-    case "updateSlideSelection": {
-      const { windowIndex } = request.payload;
-      const key = projectorStorageKey + (windowIndex === 1 ? "" : windowIndex);
-
-      getWindowByKey(key)
-        .then(async ({ win }) => {
-          if (!win) {
-            sendResponse({
-              status: 404,
-              error: "Window not found"
-            });
-            return;
-          }
-
-          if (!win.tabs || !win.tabs[0]) {
-            sendResponse({
-              status: 404,
-              error: "No tabs in window"
-            });
-            return;
-          }
-
-          chrome.tabs
-            .sendMessage(win.tabs[0].id, {
-              action: "slideSelectionChanged",
-              payload: request.payload
-            })
-            .then(() => {
-              sendResponse({ status: 200 });
-            })
-            .catch(error => {
-              sendResponse({ status: 500, error: error.message });
-            });
-        })
-        .catch(error => {
-          sendResponse({ status: 500, error: error.message });
-        });
-      return true;
     }
   }
 });
@@ -580,10 +876,12 @@ chrome.runtime.onConnectExternal.addListener(port => {
   port.onDisconnect.addListener(() => externalPorts.delete(port));
 });
 
+const invalidIndexError = `Invalid index. Use 1 to ${MAX_WINDOWS} (or omit it for all enabled windows)`;
+
 async function projectExternal(action, payload) {
   const { index } = payload;
-  if (typeof index !== "undefined" && index !== 1 && index !== 2) {
-    return { status: 400, error: "Invalid index. Use 1 or 2 (or omit it for all enabled windows)" };
+  if (typeof index !== "undefined" && !isWindowIndex(index)) {
+    return { status: 400, error: invalidIndexError };
   }
   if (action === "updateFrame" && payload.url && !getSafeFrameUrl(payload.url)) {
     return {
@@ -593,15 +891,14 @@ async function projectExternal(action, payload) {
   }
 
   const displaySettings = await getDisplaySettings();
-  const enabled = [1, 2].filter(idx => displaySettings[idx - 1] !== 0);
+  const enabled = projectorWindows.map((_, i) => i + 1).filter(idx => displaySettings[idx - 1] !== 0);
   const targets = index ? [index] : enabled.length ? enabled : [1];
   // nothing to show (eg. remove external page) -> don't open new windows for it
   const canOpen = action === "updateText" || !!payload.url;
 
   const responses = [];
   for (const idx of targets) {
-    const key = projectorStorageKey + (idx === 1 ? "" : idx);
-    let { win, duplicates } = await getWindowByKey(key);
+    let { win, duplicates } = await getWindowByKey(getWindowKey(idx));
     await closeWindows(duplicates);
     if (!win) {
       if (!canOpen) {
@@ -612,7 +909,7 @@ async function projectExternal(action, payload) {
         continue;
       }
       await openBibleTabInBackground();
-      win = await getWindow(key, settings => createProjectorTab(settings, idx));
+      win = await openProjector(idx);
     }
     const tab = win.tabs && win.tabs[0];
     if (!tab) {
@@ -637,10 +934,10 @@ async function versesExternal(action, payload) {
   }
   const project = action === "projectVerses";
   if (project) {
-    if (typeof index !== "undefined" && index !== 1 && index !== 2) {
+    if (typeof index !== "undefined" && !isWindowIndex(index)) {
       return {
         status: 400,
-        error: "Invalid index. Use 1 or 2 (or omit it for all enabled windows)"
+        error: invalidIndexError
       };
     }
     const displaySettings = await getDisplaySettings();
@@ -707,7 +1004,7 @@ function getExternalHelp() {
       updateText: {
         description: "Update the projection window content",
         payload: {
-          index: "number (optional) - Window index (1 or 2). If omitted, updates all enabled windows",
+          index: "number (optional) - Window index (1 to 5). If omitted, updates all enabled windows",
           text: "string (required) - Content to display",
           markdown: "boolean (optional) - Parse text as Markdown. Supports tables, lists, checkboxes, etc.",
           nonBreakingHyphens: "boolean (optional) - Replace hyphens with non-breaking hyphens in text nodes"
@@ -722,7 +1019,7 @@ function getExternalHelp() {
       updateFrame: {
         description: "Show an external web page (full size iframe) in the projection window",
         payload: {
-          index: "number (optional) - Window index (1 or 2). If omitted, updates all enabled windows",
+          index: "number (optional) - Window index (1 to 5). If omitted, updates all enabled windows",
           url: "string (required) - https:// url (or http://localhost). Empty string removes the page"
         },
         notes: [
@@ -750,7 +1047,7 @@ function getExternalHelp() {
         description: "Open a Bible reference on bible.com and project it (only if the reference is valid)",
         payload: {
           reference: 'string (required) - eg. "John 3:16-18" or "JHN 3:16" (a verse is required)',
-          index: "number (optional) - Window index (1 or 2). If omitted, projects to all enabled windows"
+          index: "number (optional) - Window index (1 to 5). If omitted, projects to all enabled windows"
         },
         response: "same as getVerses (the verses of the primary version)",
         notes: [
@@ -769,7 +1066,7 @@ function getExternalHelp() {
             "Verses projected (or cleared) from bible.com: a verse click, arrows, ESC, a pinned reference or projectVerses (not updateText / updateFrame)",
           message: '{ action: "verse", payload: { index, reference, text } }',
           payload: {
-            index: "number - Window index (1 or 2)",
+            index: "number - Window index (1 to 5)",
             reference:
               'string | null - The reference in the window header as plain text, eg. "VDC Ioan 3:16-18" (null when cleared)',
             text: 'string - The verses as plain text, one verse per line, without verse numbers ("" when cleared)'
@@ -794,18 +1091,62 @@ function getExternalHelp() {
 // Window positions and display settings depend on the screens of each computer -> storage.local.
 // Until 2.24 they were in storage.sync: copy the ones missing here, without changing sync
 // (other computers with the same account may not have copied theirs yet).
-const localDataReady = copySyncedData();
+const oldKeys = {
+  windows: [projectorStorageKey, projectorStorageKey + "2", settingsStorageKey],
+  savedPositions: "savedWindowPositions",
+  display: "displaySettings"
+};
+const localDataReady = copySyncedData().then(migrateDisplays);
+
+// Until 2.26 there were only 2 windows (displaySettings, options.selected) and one saved position for each
+// (savedWindowPositions): they become the "Default" profile. The old keys are not removed.
+async function migrateDisplays() {
+  try {
+    const local = await chrome.storage.local.get([
+      "displayWindows",
+      profilesKey,
+      oldKeys.savedPositions,
+      ...oldKeys.windows
+    ]);
+    if (local.displayWindows && local[profilesKey]) {
+      return;
+    }
+    const windows = await getDisplayWindows();
+    if (!local.displayWindows) {
+      await saveDisplayWindows(windows);
+    }
+    if (!local[profilesKey]) {
+      const positions = local[oldKeys.savedPositions];
+      const profile = {
+        ...createProfile("Default"),
+        // screens: not known until the next save
+        windows: windows.map(win => {
+          const key = getWindowKey(win.index);
+          return {
+            ...win,
+            // nothing saved by the user: the last known positions
+            bounds: pickWindowBounds((positions || local)[key]),
+            screen: (positions && positions.screens && positions.screens[key]) || null
+          };
+        })
+      };
+      await saveProfiles({ active: profile.id, profiles: [profile] });
+    }
+  } catch (e) {
+    console.warn("could not migrate the display settings", e); // tried again when the service worker restarts
+  }
+}
 
 async function copySyncedData() {
   try {
-    const keys = [...allWindows, savedPositionsKey, "displaySettings"];
+    const keys = [...oldKeys.windows, oldKeys.savedPositions, oldKeys.display];
     const local = await chrome.storage.local.get(keys);
     const missing = keys.filter(key => !local[key]);
     if (!missing.length) {
       return;
     }
     const synced = await chrome.storage.sync.get(missing);
-    for (const key of allWindows) {
+    for (const key of oldKeys.windows) {
       if (synced[key]) {
         const { id, tabs, ...position } = synced[key];
         synced[key] = position;
@@ -882,7 +1223,7 @@ async function getWindowByKey(key) {
     chrome.windows.getAll({ populate: true })
   ]);
   const index = projectorWindows.indexOf(key) + 1;
-  const page = chrome.runtime.getURL(index ? projectorPage : settingsPage);
+  const page = chrome.runtime.getURL(index ? projectorPage : key === displaysStorageKey ? displaysPage : settingsPage);
   const found = findExtensionWindows(windows, page, index);
   const win = found.find(w => w.id === id) || found[0];
   if (win && win.id !== id) {
@@ -929,6 +1270,7 @@ async function findOrCreateWindow(key, createWindowFn) {
     // fix causes:
     //  - Error: Invalid value for bounds. Bounds must be at least 50% within visible screen space
     win = await createWindowFn({});
+    settings = null; // its screen is not connected: not fullscreen over the main one
   }
   await setWindowId(key, win.id);
   if (settings && postCreateWindowStates.includes(settings.state)) {
@@ -949,6 +1291,10 @@ function mapWindowsSettings(settings = {}) {
     createSettings.state = state;
   }
   return createSettings;
+}
+
+function openProjector(index) {
+  return getWindow(getWindowKey(index), settings => createProjectorTab(settings, index));
 }
 
 function createProjectorTab(settings = {}, index = 1) {
@@ -1008,8 +1354,7 @@ async function openBibleAndProjector(targets) {
   await focusBibleTab();
   const indexes = targets && targets.length ? targets : [1];
   for (const index of indexes) {
-    const key = projectorStorageKey + (index === 1 ? "" : index);
-    const win = await getWindow(key, settings => createProjectorTab(settings, index));
+    const win = await openProjector(index);
     try {
       await chrome.windows.update(win.id, { focused: true });
     } catch (e) {
@@ -1024,6 +1369,15 @@ function createSettingsTab(settings = {}) {
     url: chrome.runtime.getURL(settingsPage),
     width: 700,
     height: 650,
+    ...settings
+  });
+}
+
+function createDisplaysTab(settings = {}) {
+  return createWindow({
+    url: chrome.runtime.getURL(displaysPage),
+    width: 820,
+    height: 720,
     ...settings
   });
 }

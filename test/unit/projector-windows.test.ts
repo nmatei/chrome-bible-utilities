@@ -5,7 +5,7 @@ import { findExtensionWindows } from "../../views/common/utilities";
 
 const base = "chrome-extension://id/views/projector/tab.html";
 const views = join(__dirname, "../../views");
-const sources = ["common/utilities.js", "common/display-settings.js", "background.js"].map(file =>
+const sources = ["common/utilities.js", "common/display-settings.js", "common/profiles.js", "background.js"].map(file =>
   readFileSync(join(views, file), "utf8")
 );
 const bibleTab = {
@@ -58,6 +58,7 @@ function startBrowser({
   const event = (name: string) => ({ addListener: (fn: Function) => (listeners[name] = fn) });
   const created: any[] = [];
   const messages: string[] = [];
+  const payloads: any[] = [];
   const badge = { text: "" };
   let nextId = 100;
   let failures = 0;
@@ -65,7 +66,7 @@ function startBrowser({
     storage: { sync: storageArea(sync), session: storageArea(session), local: storageArea(local) },
     runtime: {
       getURL: (path: string) => `chrome-extension://id/${path}`,
-      onInstalled: event("installed"),
+      onStartup: event("startup"),
       onMessage: event("message"),
       onMessageExternal: event("external"),
       onConnectExternal: event("connect")
@@ -82,8 +83,9 @@ function startBrowser({
       onActivated: event("tabActivated"),
       onRemoved: event("tabRemoved"),
       query: async () => [...tabs],
-      sendMessage: async (_: number, { action }: any) => {
+      sendMessage: async (_: number, { action, payload }: any) => {
         messages.push(action);
+        payloads.push({ action, payload });
         return { status: 200 };
       },
       create: async (tab: any) => {
@@ -146,9 +148,11 @@ function startBrowser({
     created,
     listeners,
     messages,
+    payloads,
     badge,
     displays,
-    send: (action: string) => new Promise<any>(resolve => listeners.message({ action }, {}, resolve)),
+    send: (action: string, payload?: any) =>
+      new Promise<any>(resolve => listeners.message({ action, payload }, {}, resolve)),
     failNext: (count: number) => (failures = count),
     project: (index?: number) =>
       new Promise<any>(resolve =>
@@ -245,11 +249,29 @@ describe("projection windows", () => {
     const local = { projectorWindow2: { ...bounds, left: 50 } };
     startBrowser({ sync, local });
     await settle();
+    const windows = [
+      { index: 1, name: "", icon: "projector", display: 1, slide: "" },
+      { index: 2, name: "", icon: "projector", display: 2, slide: "" }
+    ];
     expect(local).toEqual({
       displaySettings: [1, 2],
       projectorWindow: bounds,
       projectorWindow2: { ...bounds, left: 50 },
-      savedWindowPositions: saved
+      savedWindowPositions: saved,
+      displayWindows: windows,
+      displayProfiles: {
+        active: expect.any(String),
+        profiles: [
+          expect.objectContaining({
+            name: "Default",
+            screens: null,
+            windows: [
+              { ...windows[0], bounds, screen: null },
+              { ...windows[1], bounds: null, screen: null }
+            ]
+          })
+        ]
+      }
     });
     expect(sync).toEqual(before);
   });
@@ -360,7 +382,10 @@ describe("screens changed message", () => {
 
   it.each([
     ["the window is moved", (b: Browser) => Object.assign(b.windows[0], { left: 300 })],
-    ["the saved position is changed", (b: Browser) => (b.local.savedWindowPositions.projectorWindow.left = 1300)]
+    [
+      "the saved position is changed",
+      (b: Browser) => (b.local.displayProfiles.profiles[0].windows[0].bounds.left = 1300)
+    ]
   ])("is shown again after 'x' when %s", async (_, change) => {
     const browser = await start();
     await setDisplays(browser, laptop, external);
@@ -370,13 +395,247 @@ describe("screens changed message", () => {
     expect(shown(browser)).toBe(2);
   });
 
-  it.each(["saveWindowPositions", "restoreWindowPositions"])("forgets the 'x' after %s", async action => {
+  it.each(["saveProfile", "restoreWindowPositions"])("forgets the 'x' after %s", async action => {
     const browser = await start();
     await setDisplays(browser, laptop, external);
     await browser.send("dismissRestorePositions");
     expect(browser.session.dismissedRestore).toBeDefined();
     expect((await browser.send(action)).status).toBe(200);
     expect(browser.session.dismissedRestore).toBeUndefined();
+  });
+});
+
+describe("5 windows", () => {
+  const define = (...displays: number[]) => ({
+    displayWindows: displays.map((display, i) => ({ index: i + 1, name: "", icon: "tv", display, slide: "s1" }))
+  });
+
+  it("projects to all enabled windows, or only to the requested one", async () => {
+    const browser = startBrowser({ local: define(3, 0, 2, 1, 3) });
+    expect((await browser.project(5)).status).toBe(200);
+    expect(browser.windows).toHaveLength(1);
+    expect((await browser.project()).status).toBe(200);
+    expect(browser.created.map(({ url }) => url.split("=")[1])).toEqual(["5", "1", "3", "4"]);
+  });
+
+  it.each([
+    [0, 400],
+    [6, 400],
+    ["1", 400],
+    [2, 404], // off
+    [4, 404] // not defined
+  ])("answers to index %p with %p", async (index, status) => {
+    const browser = startBrowser({ local: define(3, 0, 2) });
+    expect((await browser.project(index as number)).status).toBe(status);
+    expect(browser.windows).toEqual([]);
+  });
+
+  it("removes only the windows added by the user, together with their position", async () => {
+    const browser = startBrowser({ local: { ...define(3, 0, 2, 1), projectorWindow3: { left: 1, top: 1 } } });
+    await browser.project();
+    expect((await browser.send("removeDisplayWindow", { index: 2 })).status).toBe(500);
+    expect((await browser.send("removeDisplayWindow", { index: 3 })).status).toBe(200);
+    expect(browser.local.displayWindows.map((w: any) => w.index)).toEqual([1, 2, 4]);
+    expect(browser.local.projectorWindow3).toBeUndefined();
+    expect(browser.windows).toHaveLength(2);
+    expect(browser.payloads).toContainEqual({
+      action: "windowRemoved",
+      payload: expect.objectContaining({ index: 3, keepSelection: true })
+    });
+  });
+});
+
+describe("display profiles", () => {
+  const laptop = { id: "1", isInternal: true, bounds: { left: 0, top: 0, width: 1000, height: 800 } };
+  const monitor = { id: "2", isInternal: false, bounds: { left: 1000, top: 0, width: 1000, height: 800 } };
+  const projector = { id: "3", isInternal: false, bounds: { left: 1000, top: 0, width: 1280, height: 720 } };
+  const position = (left: number) => ({ left, top: 100, width: 500, height: 400, state: "normal" });
+  const windows = (...displays: number[]) =>
+    displays.map((display, i) => ({ index: i + 1, name: "", icon: "projector", display, slide: "s1" }));
+  const screen = ({ id, isInternal, bounds }: any) => ({ id, label: "", isInternal, ...bounds });
+
+  function profiles({ autoSwitch = false } = {}) {
+    return {
+      active: "home",
+      profiles: [
+        {
+          id: "home",
+          name: "Home",
+          screens: [screen(laptop), screen(monitor)],
+          windows: windows(3, 2).map((w, i) => ({ ...w, bounds: position(1100 + i), screen: screen(monitor) }))
+        },
+        {
+          id: "church",
+          name: "Church",
+          autoSwitch,
+          screens: [screen(laptop), screen(projector)],
+          windows: windows(3, 0, 1).map((w, i) => ({
+            ...w,
+            slide: "s2",
+            bounds: position(1200 + i),
+            screen: screen(projector)
+          }))
+        }
+      ]
+    };
+  }
+
+  function start({ autoSwitch = false, displays = [laptop, monitor] as any[], open = [1, 2] } = {}) {
+    return startBrowser({
+      local: {
+        displayWindows: windows(3, 2),
+        displayProfiles: profiles({ autoSwitch }),
+        projectorWindow: position(1100),
+        projectorWindow2: position(1101)
+      },
+      windows: open.map(index => ({ ...popup(index + 5, index), ...position(1099 + index) })),
+      displays: [...displays]
+    });
+  }
+
+  type Browser = ReturnType<typeof startBrowser>;
+  async function connect(browser: Browser, ...displays: any[]) {
+    browser.displays.splice(0, browser.displays.length, ...displays);
+    browser.listeners.display();
+    await settle();
+    await settle();
+  }
+  const suggested = (browser: Browser) => browser.payloads.filter(({ action }) => action === "profileSuggested");
+
+  it("moves, closes and opens the windows of the profile", async () => {
+    const browser = start({ displays: [laptop, projector] });
+    expect((await browser.send("applyProfile", { id: "church" })).status).toBe(200);
+    expect(browser.local.displayProfiles.active).toBe("church");
+    expect(browser.local.displayWindows).toEqual(windows(3, 0, 1).map(w => ({ ...w, slide: "s2" })));
+    expect(browser.windows.map(w => w.id)).toEqual([6, 100]);
+    expect(browser.windows[0].left).toBe(1200);
+    expect(browser.created[0]).toMatchObject({ left: 1202, url: expect.stringContaining("index=3") });
+    expect(browser.payloads).toContainEqual({
+      action: "windowRemoved",
+      payload: { id: 7, index: 2, keepSelection: true }
+    });
+  });
+
+  it("opens no window when nothing is projected", async () => {
+    const browser = start({ displays: [laptop, projector], open: [] });
+    await browser.send("applyProfile", { id: "church" });
+    expect(browser.windows).toEqual([]);
+    expect(browser.local.projectorWindow3).toMatchObject(position(1202));
+  });
+
+  it("keeps the positions when the saved screen is not connected", async () => {
+    const browser = start({ displays: [laptop] });
+    await browser.send("applyProfile", { id: "church" });
+    expect(browser.windows[0].left).toBe(1100);
+  });
+
+  it("shows the missing screen with its windows, a closed window waits there", async () => {
+    const browser = start({ displays: [laptop], open: [] });
+    await browser.send("applyProfile", { id: "church" });
+    const status = await browser.send("getPositionsStatus");
+    expect(status).toMatchObject({ modified: false, missingScreens: [{ id: "3" }] });
+    expect(status.missingScreens[0].windows.map((w: any) => w.index)).toContain(1);
+    expect(status.windows[0].current).toContain("(not connected)");
+  });
+
+  it("keeps the missing screen when the profile is updated", async () => {
+    const browser = start({ displays: [laptop], open: [] });
+    await browser.send("applyProfile", { id: "church" });
+    const before = browser.local.displayProfiles.profiles[1];
+    await browser.send("saveProfile");
+    const { screens, windows: saved } = browser.local.displayProfiles.profiles[1];
+    expect(screens.map((s: any) => s.id)).toEqual(["1", "3"]);
+    expect(saved[0]).toMatchObject({ bounds: before.windows[0].bounds, screen: before.windows[0].screen });
+  });
+
+  it("follows a screen arranged in another place", async () => {
+    const moved = { ...projector, bounds: { ...projector.bounds, left: -1280 } };
+    const browser = start({ displays: [laptop, moved] });
+    await browser.send("applyProfile", { id: "church" });
+    expect(browser.windows[0].left).toBe(1200 - 2280);
+  });
+
+  it("saves in the active profile, or in a new one", async () => {
+    const browser = start();
+    expect(await browser.send("getPositionsStatus")).toMatchObject({ canSave: false, modified: false });
+    browser.windows[0].left = 1300;
+    browser.local.displayWindows[1].name = "Stage";
+    expect(await browser.send("getPositionsStatus")).toMatchObject({
+      canSave: true,
+      canRestore: true,
+      settingsChanged: true
+    });
+    await browser.send("saveProfile", { name: "New" });
+    const [home, , created] = browser.local.displayProfiles.profiles;
+    expect(browser.local.displayProfiles.active).toBe(created.id);
+    expect(home.windows[0].bounds.left).toBe(1100);
+    expect(created).toMatchObject({
+      name: "New",
+      screens: [{ id: "1" }, { id: "2" }],
+      windows: [{ bounds: { left: 1300 } }, { name: "Stage" }]
+    });
+    expect(await browser.send("getPositionsStatus")).toMatchObject({ canSave: false, modified: false });
+  });
+
+  it("does not delete the active profile", async () => {
+    const browser = start();
+    expect((await browser.send("deleteProfile", { id: "home" })).status).toBe(500);
+    expect((await browser.send("deleteProfile", { id: "church" })).status).toBe(200);
+    expect(browser.local.displayProfiles.profiles.map((p: any) => p.id)).toEqual(["home"]);
+  });
+
+  it("asks to switch when the screens of another profile are connected, not after 'x'", async () => {
+    const browser = start();
+    await connect(browser, laptop, projector);
+    expect(suggested(browser)).toEqual([
+      { action: "profileSuggested", payload: { id: "church", name: "Church", autoSwitch: false } }
+    ]);
+    expect(browser.badge.text).toBe("↺");
+    expect(browser.local.displayProfiles.active).toBe("home");
+
+    await browser.send("dismissProfileSuggestion", { id: "church" });
+    await connect(browser, laptop, projector);
+    expect(suggested(browser)).toHaveLength(1);
+
+    await browser.send("applyProfile", { id: "church" });
+    expect(browser.badge.text).toBe("");
+  });
+
+  it("asks only once when bible.com is loaded", async () => {
+    const browser = start({ displays: [laptop, projector] });
+    expect(await browser.send("getPageSuggestion")).toMatchObject({ id: "church" });
+    expect(await browser.send("getPageSuggestion")).toBeNull();
+  });
+
+  it("asks nothing for the screens of the active profile or for unknown ones", async () => {
+    const browser = start();
+    await connect(browser, monitor, laptop);
+    await connect(browser, laptop);
+    expect(suggested(browser)).toEqual([]);
+  });
+
+  it("switches automatically when the user allowed it", async () => {
+    const browser = start({ autoSwitch: true });
+    await connect(browser, laptop, projector);
+    expect(browser.local.displayProfiles.active).toBe("church");
+    expect(suggested(browser)).toEqual([]);
+  });
+
+  it("asks instead of losing the settings not saved", async () => {
+    const browser = start({ autoSwitch: true });
+    browser.local.displayWindows[0].name = "Main";
+    await connect(browser, laptop, projector);
+    expect(browser.local.displayProfiles.active).toBe("home");
+    expect(suggested(browser)).toHaveLength(1);
+  });
+
+  it("does not switch when the screens change again meanwhile", async () => {
+    const browser = start({ autoSwitch: true });
+    browser.displays.splice(0, 2, laptop, projector);
+    browser.listeners.display();
+    await later();
+    await connect(browser, laptop, monitor);
+    expect(browser.local.displayProfiles.active).toBe("home");
   });
 });
 

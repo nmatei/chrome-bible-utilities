@@ -1,108 +1,68 @@
 /**
  * see views/common/display-settings.js
- * @type {number}[]
+ * @type {{index: number, name: string, icon: string, display: number, slide: string}[]}
  */
-let displaySettings = [3, 0];
+let displayWindows = normalizeDisplayWindows([{ index: 1, display: 3 }]);
 
-async function getUserOptions() {
-  const storageData = await chrome.storage.sync.get("options");
-  let options = storageData.options;
+/**
+ * what each window displays, by position (index - 1)
+ * @type {number[]}
+ */
+let displaySettings = getWindowsDisplays(displayWindows);
 
-  // Handle case where options don't exist yet or are in old format
-  if (!options || !options.slides) {
-    return {
-      selected: [0, 0],
-      slides: [
-        {
-          slideName: "Main",
-          slideDescription: "Default Slide"
-        }
-      ]
-    };
-  }
+function getDisplayWindow(index) {
+  return displayWindows.find(win => win.index === index);
+}
 
-  // Migrate old settings from number to array
-  if (typeof options.selected === "number") {
-    const oldSelected = options.selected;
-    options.selected = [oldSelected, oldSelected];
-    await chrome.storage.sync.set({ options });
-  } else if (!Array.isArray(options.selected)) {
-    options.selected = [0, 0];
-    await chrome.storage.sync.set({ options });
-  }
-
-  return options;
+// eg. "Projector" + badge with the number, "Window" + badge when the user gave no name
+function getWindowBadge(index) {
+  const { name } = getDisplayWindow(index);
+  return `<span class="screen-badge" data-display="${index}">${escapeRichHtml(name || "Window")}</span>`;
 }
 
 async function getSlideMenuText(windowIndex) {
-  const options = await getUserOptions();
-  const selectedIndex = options.selected[windowIndex - 1] || 0;
-  const currentSlide = options.slides[selectedIndex] || options.slides[0];
-  const slideName = currentSlide.slideName;
-  const slideDescription = currentSlide.slideDescription;
+  const slides = await getSlides();
+  const { slideName, slideDescription } = slides[getSlideIndex(slides, getDisplayWindow(windowIndex).slide)];
   return `Slide: <strong title='${slideDescription}'>${slideName}</strong>`;
 }
 
-async function saveSelectedSlide(windowIndex, slideIndex) {
-  const options = await getUserOptions();
-  options.selected[windowIndex - 1] = slideIndex;
-  await chrome.storage.sync.set({ options });
-
-  // Notify the specific projector tabs
-  return chrome.runtime.sendMessage({
-    action: "updateSlideSelection",
-    payload: {
-      windowIndex,
-      slideIndex
-    }
-  });
-}
-
 async function showSlideSelectionMenu(windowIndex) {
-  const options = await getUserOptions();
-  const currentSelectedIndex = options.selected[windowIndex - 1] || 0;
+  const slides = await getSlides();
+  const currentSelectedIndex = getSlideIndex(slides, getDisplayWindow(windowIndex).slide);
 
-  async function slideHandler(el, item) {
-    await saveSelectedSlide(windowIndex, item.data.slideIndex);
-  }
-
-  return options.slides.map((slide, index) => ({
+  return slides.map((slide, index) => ({
     text: `<strong>${slide.slideName}</strong><br /><small>${slide.slideDescription}</small>`,
     icon: index === currentSelectedIndex ? icons.checked : icons.unchecked,
-    data: {
-      slideIndex: index
-    },
     active: index === currentSelectedIndex,
-    handler: slideHandler
+    // the projection window hears the change
+    handler: () => saveDisplayWindow(windowIndex, { slide: slide.id })
   }));
 }
 
+function setDisplayWindows(windows) {
+  displayWindows = windows;
+  displaySettings = getWindowsDisplays(windows);
+  updateDisplaySettingsButtons();
+}
+
 async function loadDisplaySettings() {
-  const settings = await getDisplaySettings();
-  displaySettings = settings;
-  updateDisplaySettingsButtons(settings);
-  return settings;
+  setDisplayWindows(await getDisplayWindows());
 }
 
 async function showScreenSourcesActions(e, btn) {
   e.stopPropagation();
   e.preventDefault();
   const state = btn.dataset.state * 1;
+  const windowIndex = parseInt(btn.dataset.display);
   async function handler(el, item) {
-    const newState = item.data.state;
-    btn.dataset.state = newState;
-    displaySettings[btn.dataset.display - 1] = newState;
-    await saveDisplaySettings(displaySettings);
-    updateProjectorBadge(displaySettings);
+    // the buttons are updated and the verses projected again when the change is heard (views/main/index.js)
+    await saveDisplayWindow(windowIndex, { display: item.data.state });
   }
 
-  const windowIndex = parseInt(btn.dataset.display);
   const slideMenuText = await getSlideMenuText(windowIndex);
 
   const actions = [
-    `<span class="screen-badge" data-display="${
-      btn.dataset.display
-    }">Window</span> - Display Settings: <span class="secondary-color">${btn.dataset.state === "0" ? "Off" : "On"}`,
+    `${getWindowBadge(windowIndex)} - Display Settings: <span class="secondary-color">${btn.dataset.state === "0" ? "Off" : "On"}`,
     "-",
     {
       text: "Don't display verses on this window",
@@ -144,11 +104,7 @@ async function showScreenSourcesActions(e, btn) {
       handler: async () => {
         const slideActions = await showSlideSelectionMenu(windowIndex);
         const menu = getContextMenu(
-          [
-            `${icons.rightArrow} Select Slide for <span class="screen-badge" data-display="${windowIndex}">Window</span>`,
-            "-",
-            ...slideActions
-          ],
+          [`${icons.rightArrow} Select Slide for ${getWindowBadge(windowIndex)}`, "-", ...slideActions],
           true
         );
         showBy(menu, btn);
@@ -174,7 +130,10 @@ function createSettingsBox() {
   $('[data-key="settings"]', box).addEventListener("click", () => {
     createSettingsWindow();
   });
-  updateDisplaySettingsButtons(displaySettings);
+  $('[data-key="displays"]', box).addEventListener("click", () => {
+    createDisplaysWindow();
+  });
+  updateDisplaySettingsButtons();
   return box;
 }
 
@@ -184,13 +143,11 @@ function addSettingsBox() {
   box.id = "display-settings-box";
   box.innerHTML = `
     <div class="actions row-actions">
-      <button class="action-btn screen-source scale-large screen-badge" data-display="1" data-state="0" title="Window [1]">
-        ${icons.screenSources}
-      </button>
-      <button class="action-btn screen-source scale-large screen-badge" data-display="2" data-state="0" title="Window [2]">
-        ${icons.screenSources}
-      </button>
+      <div class="display-windows"></div>
       <span data-key="fill" class="fill"></span>
+      <button class="action-btn" data-key="displays" title="Displays: names, positions and profiles of the projection windows">
+        ${icons.displays}
+      </button>
       <button class="action-btn" data-key="settings" title="Projector Screen Settings (Advanced)">
         ${icons.lightSettings}
       </button>
@@ -200,15 +157,24 @@ function addSettingsBox() {
   return box;
 }
 
-function updateDisplaySettingsButtons(settings) {
-  settings.forEach((state, i) => {
-    const btn = $(`#display-settings-box [data-display="${i + 1}"]`);
-    if (!btn) {
-      return;
-    }
-    btn.dataset.state = state;
-  });
-  updateProjectorBadge(settings);
+function updateDisplaySettingsButtons() {
+  const container = $("#display-settings-box .display-windows");
+  if (container) {
+    container.innerHTML = displayWindows
+      .map(
+        win => `
+        <button class="action-btn screen-source scale-large" data-display="${win.index}" data-state="${win.display}">
+          <span class="screen-badge" data-display="${win.index}">${icons.screenSources}</span>
+          <span class="window-name"></span>
+        </button>`
+      )
+      .join("");
+    $$(".screen-source", container).forEach((btn, i) => {
+      btn.title = `${getWindowName(displayWindows[i])} [${displayWindows[i].index}]`;
+      $(".window-name", btn).textContent = displayWindows[i].name;
+    });
+  }
+  updateProjectorBadge(displaySettings);
 }
 
 function updateProjectorBadge(settings) {

@@ -347,3 +347,27 @@ input[type="range"] {
     overflow-y: visible;
   }
 }
+
+/* projection windows that use the slide */
+.slide-windows {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+.slide-windows span {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+  font:
+    bold 11px/18px system-ui,
+    sans-serif;
+  text-align: center;
+}
+.slide-windows span.off {
+  opacity: 0.4;
+}

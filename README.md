@@ -226,7 +226,7 @@ If you want to try the latest versions before they are released, or to change co
 - [ ] when Books are not loaded even after second try, seems that clicking on 'next' chapter will load them - need to investigate more and find a better solution
 - [ ] see if there is a new version of https://nodejs.bible.com/api/bible/chapter/3.1 and update the code to use it (if is better than current one)
 - [ ] 🧹 **After ~March 2027** (2-3 months after `2.25.0` is released): automatically remove from `chrome.storage.sync` the old keys moved to `chrome.storage.local` — see [docs/storage.md](docs/storage.md#moving-a-key)
-  - [ ] keys: `displaySettings`, `projectorWindow`, `projectorWindow2`, `settingsWindow`, `savedWindowPositions`
+  - [ ] keys: `displaySettings`, `projectorWindow`, `projectorWindow2`, `settingsWindow`, `savedWindowPositions` (`displaySettings` and `savedWindowPositions` also from `local`, see `migrateDisplays`)
   - [ ] first copy the ones missing in `local` (`copySyncedData` in [views/background.js](views/background.js)), remove them from `sync` only after the copy succeeded: some users may update directly from an older version
   - [ ] a removal reaches all computers with the same account: one that was not updated until then starts with the default positions and display settings
 

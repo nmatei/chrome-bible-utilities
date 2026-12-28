@@ -1,5 +1,5 @@
-let projectTab1;
-let projectTab2;
+// ids of the open projection windows, by window index
+const projectTabs = {};
 
 /**
  *
@@ -17,6 +17,12 @@ function createChromeWindow(index) {
 function createSettingsWindow() {
   return chrome.runtime.sendMessage({
     action: "createSettingsTab"
+  });
+}
+
+function createDisplaysWindow() {
+  return chrome.runtime.sendMessage({
+    action: "createDisplaysTab"
   });
 }
 
@@ -41,7 +47,7 @@ function projectText(text, markdown = false, index, nonBreakingHyphens = false) 
 /**
  * "verse" message for the extensions connected to background.js (chrome.runtime.connect):
  *   what a projection window shows after bible.com projected (or cleared) its verses
- * @param {Number} index - window 1 or 2
+ * @param {Number} index - window 1 to 5
  * @param {{ references: String[], versesInfo: Array }} [verses] - see getDisplayVerses, none = cleared
  * @returns {{ index: Number, reference: String|null, text: String }}
  */
@@ -91,25 +97,23 @@ async function bringTabToFront() {
   );
 }
 
+/**
+ * Opens the missing projection windows
+ * @param {Number[]} displays - what each window displays, by position (index - 1)
+ * @returns {Promise<Number[]>} ids of all open windows
+ */
 async function getProjectTab(displays = displaySettings) {
-  let tab1 = projectTab1;
-  let tab2 = projectTab2;
-  const [display1, display2] = displays;
-  if (display1 && !tab1) {
-    tab1 = projectTab1 = await createProjectTab(1);
+  for (const [i, display] of displays.entries()) {
+    const index = i + 1;
+    if (display && !projectTabs[index]) {
+      projectTabs[index] = await createProjectTab(index);
+    }
   }
-  if (display2 && !tab2) {
-    tab2 = projectTab2 = await createProjectTab(2);
-  }
-  return [tab1, tab2];
+  return Object.values(projectTabs);
 }
 
 function closeProjectTab(index) {
-  if (index === 1) {
-    projectTab1 = null;
-  } else {
-    projectTab2 = null;
-  }
+  delete projectTabs[index];
 }
 
 async function createProjectTab(index) {

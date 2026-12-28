@@ -86,5 +86,35 @@ const icons = {
     <g id="SVGRepo_iconCarrier">
       <polyline id="primary" points="10 16 14 12 10 8" style="fill: none; stroke: #2ca9bc; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2;"></polyline>
     </g>
-  </svg>`
+  </svg>`,
+  // Displays page: like the Screen Mirroring icon of macOS
+  displays: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="displays" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16,9V6A2,2 0 0 0 14,4H4A2,2 0 0 0 2,6V13A2,2 0 0 0 4,15H8"/><rect x="8" y="9" width="14" height="11" rx="2" stroke="#2ca9bc"/></svg>`
+};
+
+// what the projection window is used for (displayWindows -> icon)
+const windowTypes = {
+  projector: {
+    label: "Projector",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="projector" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="10" rx="2"/><circle cx="15" cy="12" r="3" stroke="#2ca9bc"/><path d="M6,11H8M6,17V19M18,17V19"/></svg>`
+  },
+  tv: {
+    label: "TV",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tv" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8,21H16M12,17V21" stroke="#2ca9bc"/></svg>`
+  },
+  laptop: {
+    label: "Laptop",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="laptop" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2,20H22" stroke="#2ca9bc"/></svg>`
+  },
+  tablet: {
+    label: "Tablet",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tablet" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11,18H13" stroke="#2ca9bc"/></svg>`
+  },
+  "tablet-landscape": {
+    label: "Tablet (landscape)",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="tablet-landscape" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M18,11V13" stroke="#2ca9bc"/></svg>`
+  },
+  stream: {
+    label: "Live stream",
+    icon: `<svg width="24px" height="24px" viewBox="0 0 24 24" id="stream" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M15,11L22,7V17L15,13" stroke="#2ca9bc"/></svg>`
+  }
 };

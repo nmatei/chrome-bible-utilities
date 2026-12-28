@@ -6,6 +6,7 @@
     <title>Project verses from bible.com</title>
     <link rel="stylesheet" href="../bibles/colors.css" />
     <link rel="stylesheet" href="../main/actions.css" />
+    <link rel="stylesheet" href="../common/simplePrompt/simplePrompt.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -21,22 +22,14 @@
           <span class="ic" id="projectorIcon"></span>
         </button>
       </div>
-      <div class="positions-row">
-        <button id="savePositions" type="button" class="pos-btn with-info" aria-disabled="true">
-          <span class="pos-title"><span class="emoji">💾</span><span>Save positions</span></span>
-          <span class="pos-info" id="savePositionsInfo"></span>
-        </button>
-        <button id="restorePositions" type="button" class="pos-btn with-info" aria-disabled="true">
-          <span class="pos-title"><span class="emoji">↺</span><span>Restore positions</span></span>
-          <span class="pos-info" id="restorePositionsInfo"></span>
-        </button>
-      </div>
+      <div id="profileBar" class="profile-bar"></div>
+      <div id="profileSuggestion" class="profile-suggestion" hidden></div>
       <a
         id="screenNames"
         class="screen-names-link"
         href="#"
         hidden
-        title="Allow the extension to read the names of your screens, to show them in the Save / Restore tooltips"
+        title="Allow the extension to read the names of your screens, to recognize them and to show their names"
         >🖥 Show screen names</a
       >
 
@@ -49,7 +42,16 @@
           <span class="chevron ic" id="windowsChevron"></span>
         </summary>
         <div class="collapsible-body">
-          <div id="windowCols" class="window-cols"></div>
+          <div id="windowRows" class="window-rows"></div>
+          <button
+            id="displaysBtn"
+            type="button"
+            class="advanced-btn"
+            title="Add windows, name them, arrange them on your screens and manage the profiles"
+          >
+            <span class="ic" id="displaysIcon"></span>
+            <span>Displays…</span>
+          </button>
           <button id="advancedBtn" type="button" class="advanced-btn" title="Projector Screen Settings (Advanced)">
             <span class="ic" id="advancedIcon"></span>
             <span>Projector Screen Settings</span>
@@ -101,8 +103,11 @@
     </main>
 
     <script src="../icons/icons.js"></script>
+    <script src="../common/utilities.js"></script>
     <script src="../common/help-content.js"></script>
     <script src="../common/display-settings.js"></script>
+    <script src="../common/simplePrompt/simplePrompt.js"></script>
+    <script src="../displays/profile-bar.js"></script>
     <script src="screen-labels.js"></script>
     <script src="popup.js"></script>
   </body>

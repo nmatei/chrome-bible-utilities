@@ -22,6 +22,15 @@ const optionsForm = $("#optionsForm");
 
 let options = await initUserOptions();
 
+// projection windows of this computer (views/common/display-settings.js)
+let displayWindows = await getDisplayWindows();
+
+// the slide opened in the form: first the one of the first enabled window
+let editedIndex = getSlideIndex(
+  options.slides,
+  (displayWindows.find(({ display }) => display !== 0) || displayWindows[0]).slide
+);
+
 // ================================
 //   Helper functions
 // ================================
@@ -85,11 +94,23 @@ async function resetRootStyles() {
   });
 }
 
-// apply to all open projector tabs
+// only one enabled window: the edited slide is always for it
+function getOnlyWindow() {
+  const enabled = displayWindows.filter(({ display }) => display !== 0);
+  return enabled.length === 1 ? enabled[0] : null;
+}
+
+function getSlideWindows(slide) {
+  return displayWindows.filter(win => options.slides[getSlideIndex(options.slides, win.slide)] === slide);
+}
+
+// apply to the open projector tabs that use this slide
 function previewRootStyles(slide) {
+  const onlyWindow = getOnlyWindow();
+  const windows = (onlyWindow ? [onlyWindow] : getSlideWindows(slide)).map(({ index }) => index);
   return chrome.runtime.sendMessage({
     action: "previewRootStyles",
-    payload: slide
+    payload: { slide, windows }
   });
 }
 
@@ -137,7 +158,7 @@ async function readUploadedFiles(event) {
 /**
  * @returns {Promise<Boolean>} false when the slides could not be saved (the user is informed)
  */
-async function saveStyles(options, close = true) {
+async function saveStyles(options) {
   const saveOptions = {
     ...options,
     slides: options.slides.map(({ pageBackgroundImageId, ...slide }) => ({
@@ -158,10 +179,6 @@ async function saveStyles(options, close = true) {
         : "The slides were not saved, please try again!"
     );
     return false;
-  }
-  if (close) {
-    await sleep(1000); // wait until file is saved
-    await closeTab();
   }
   return true;
 }
@@ -210,21 +227,9 @@ function selectBackgroundImage(slide, files) {
   selected.scrollIntoView(true);
 }
 
-// Helper functions for managing selected slide index in array format
-function getSelectedIndex(options) {
-  return Array.isArray(options.selected)
-    ? options.selected[0] // Settings window uses the first window's selection
-    : options.selected;
-}
-
-function setSelectedIndex(options, newIndex) {
-  options.selected = [newIndex, newIndex];
-}
-
 // make sure we retrieve the current slide
 function getCurrentSlide(options) {
-  const selectedIndex = getSelectedIndex(options);
-  return options.slides[selectedIndex];
+  return options.slides[editedIndex];
 }
 
 function selectSlide(slideEl) {
@@ -293,9 +298,11 @@ async function inportSettings(e) {
     const content = await readJsonFile(file);
     const localFiles = await retrieveFiles();
     const importedFiles = await importFiles(content.files);
-    const slides = mergeImportedSlides(options.slides, content.slides, importedFiles, localFiles);
+    const slides = mergeImportedSlides(options.slides, content.slides, importedFiles, localFiles).map(slide =>
+      slide.id ? slide : { ...slide, id: createSlideId() }
+    );
 
-    if (await saveStyles({ ...options, slides }, false)) {
+    if (await saveStyles({ ...options, slides })) {
       // keep the same objects, the form edits them
       options.slides.forEach((slide, i) => Object.assign(slide, slides[i]));
       options.slides.push(...slides.slice(options.slides.length));
@@ -348,14 +355,19 @@ function showExportMenu(e) {
   showByCursor(getContextMenu(actions, true), e);
 }
 
+// options.selected is used only by the older versions, on other computers with the same account
+function updateSlidePositions(getPosition) {
+  editedIndex = getPosition(editedIndex);
+  options.selected = options.selected.map(getPosition);
+}
+
 async function removeSlide(index) {
   let slide = getCurrentSlide(options);
   if (options.slides.length > 1) {
     const answer = await simpleConfirm("Do you want to remove selected Slide?");
     if (answer) {
       options.slides.splice(index, 1);
-      const sel = getSelectedIndex(options);
-      setSelectedIndex(options, sel === index ? 0 : sel > index ? sel - 1 : sel);
+      updateSlidePositions(sel => (sel === index ? 0 : sel > index ? sel - 1 : sel));
       displaySlides(options);
       slide = updateCurrentSlide(options);
     }
@@ -366,17 +378,17 @@ async function removeSlide(index) {
 function duplicateSlide(slide) {
   options.slides.push({
     ...slide,
+    id: createSlideId(),
     slideName: slide.slideName + " (copy)"
   });
-  setSelectedIndex(options, options.slides.length - 1);
+  editedIndex = options.slides.length - 1;
   displaySlides(options);
   return updateCurrentSlide(options);
 }
 
 function swapSlides(options, index1, index2) {
   swapElements(options.slides, index1, index2);
-  const sel = getSelectedIndex(options);
-  setSelectedIndex(options, sel === index1 ? index2 : sel === index2 ? index1 : sel);
+  updateSlidePositions(sel => (sel === index1 ? index2 : sel === index2 ? index1 : sel));
   displaySlides(options);
 }
 
@@ -436,7 +448,8 @@ function showSlidesContextMenu(e, slideEl) {
 function initEvents() {
   let slide = getCurrentSlide(options);
 
-  Object.entries(slide).forEach(([key, value]) => {
+  // only the settings: "id" of the slide would be the id of the form
+  Object.keys(getDefaults()).forEach(key => {
     const input = optionsForm[key];
     if (input) {
       input.addEventListener("change", async event => {
@@ -460,7 +473,23 @@ function initEvents() {
 
   optionsForm.addEventListener("submit", async e => {
     e.preventDefault();
-    await saveStyles(options);
+    if (!(await saveStyles(options))) {
+      return;
+    }
+    const onlyWindow = getOnlyWindow();
+    if (onlyWindow) {
+      await saveDisplayWindow(onlyWindow.index, { slide: getCurrentSlide(options).id });
+    }
+    await resetRootStyles();
+    await sleep(1000); // wait until file is saved
+    await closeTab();
+  });
+
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area === "local" && changes.displayWindows) {
+      displayWindows = await getDisplayWindows();
+      displaySlideWindows();
+    }
   });
 
   $("#uploadSettings").addEventListener("change", e => {
@@ -512,15 +541,16 @@ function initEvents() {
           selectSlide(slideEl);
           options.slides.push({
             ...getDefaults(),
+            id: createSlideId(),
             slideName: "New Slide",
             slideDescription: "Description"
           });
-          setSelectedIndex(options, options.slides.length - 1);
+          editedIndex = options.slides.length - 1;
           slide = updateCurrentSlide(options);
           break;
         }
         case "remove": {
-          slide = await removeSlide(getSelectedIndex(options));
+          slide = await removeSlide(editedIndex);
           break;
         }
       }
@@ -531,7 +561,7 @@ function initEvents() {
     const slideEl = e.target.closest(".background-preview");
     if (slideEl) {
       selectSlide(slideEl);
-      setSelectedIndex(options, Array.from(slideEl.closest("#slides-master-list").children).indexOf(slideEl));
+      editedIndex = Array.from(slideEl.closest("#slides-master-list").children).indexOf(slideEl);
       slide = updateCurrentSlide(options);
     }
   });
@@ -617,12 +647,31 @@ function displaySlides(options) {
   let currentSlideEl;
   options.slides.forEach((slide, index) => {
     const slideEl = addSlideEl(slide.slideName, slide.slideDescription);
-    if (index === getSelectedIndex(options)) {
+    if (index === editedIndex) {
       currentSlideEl = slideEl;
     }
     applyRootStyles(slide, slideEl);
   });
   selectSlide(currentSlideEl);
+  displaySlideWindows();
+}
+
+// badges on each slide: the windows that use it
+function displaySlideWindows() {
+  $$("#slides-master-list .background-preview").forEach((slideEl, i) => {
+    $(".slide-windows", slideEl)?.remove();
+    const badges = document.createElement("div");
+    badges.className = "slide-windows";
+    getSlideWindows(options.slides[i]).forEach(win => {
+      const badge = document.createElement("span");
+      badge.textContent = win.index;
+      badge.title = `Used by ${getWindowName(win)}`;
+      badge.style.background = WINDOW_COLORS[win.index];
+      badge.classList.toggle("off", win.display === 0);
+      badges.appendChild(badge);
+    });
+    slideEl.appendChild(badges);
+  });
 }
 
 function focusFirstInput() {
