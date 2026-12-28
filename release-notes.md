@@ -16,6 +16,7 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 - [x] 🎨 **Background images on more computers** — with the same Chrome account the slides are synchronized, but the images are not: now **Import** (Settings 🛠) adds the missing images to your slides, instead of creating `(copy)` slides that also appeared on the first computer, without image or with a wrong one
   - slides changed after the export are still imported as `(copy)`
 - [x] 💾 **Export** has a menu: **Export All**, **Export Images only** (enough for another computer with the same account) or **Export Settings only**
+- [x] 🖥 **Restore the projection windows?** — closing this message (shown on bible.com when a screen is connected, disconnected or its resolution changes) with `✕` is remembered: it's not shown again for the same window positions until Chrome is restarted; **Restore** is still available from the extension icon
 - [x] 🐛 A clear message when the slides can't be saved because there are too many (Chrome limits the space for synchronized settings)
 
 ## 2.25.0 (2026-12-26)

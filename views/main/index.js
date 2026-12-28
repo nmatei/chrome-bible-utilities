@@ -665,6 +665,11 @@ async function initEvents() {
         sendResponse({ status: 200 });
         break;
       }
+      case "hideDisplayReconnected": {
+        $("#display-reconnected-toast")?.remove();
+        sendResponse({ status: 200 });
+        break;
+      }
       case "externalVerses": {
         onExternalVersesRequest(request.payload).then(sendResponse, error => {
           sendResponse({
@@ -683,7 +688,7 @@ async function initEvents() {
   });
 }
 
-// external screen reconnected (views/background.js -> onDisplayChanged): suggest restoring
+// screen connected / disconnected or resolution changed (views/background.js -> onDisplayChanged): suggest restoring
 // the projection windows to the position saved by the user (popup: Save positions)
 function showDisplayReconnectedToast() {
   if (document.hidden) {
@@ -697,7 +702,7 @@ function showDisplayReconnectedToast() {
   toast.id = "display-reconnected-toast";
   toast.className = "display-reconnected-toast";
   toast.innerHTML = `
-    <span class="toast-text">🖥 External screen connected — restore the projection windows to their saved position?</span>
+    <span class="toast-text">🖥 Screens changed — restore the projection windows to their saved position?</span>
     <button type="button" class="toast-restore">↺ Restore</button>
     <button type="button" class="toast-close" title="Close">✕</button>`;
   const close = () => toast.remove();
@@ -705,7 +710,11 @@ function showDisplayReconnectedToast() {
     close();
     await chrome.runtime.sendMessage({ action: "restoreWindowPositions" });
   });
-  $(".toast-close", toast).addEventListener("click", close);
+  $(".toast-close", toast).addEventListener("click", async () => {
+    close();
+    // not asked again for the same positions (ignoring the message is not a refusal)
+    await chrome.runtime.sendMessage({ action: "dismissRestorePositions" });
+  });
   document.body.appendChild(toast);
   setTimeout(close, 20000);
 }

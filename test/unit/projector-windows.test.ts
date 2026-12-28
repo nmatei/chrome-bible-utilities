@@ -51,11 +51,14 @@ function startBrowser({
   local = {} as any,
   session = {} as any,
   windows = [] as any[],
-  tabs = [bibleTab] as any[]
+  tabs = [bibleTab] as any[],
+  displays = [] as any[]
 } = {}) {
   const listeners: Record<string, Function> = {};
   const event = (name: string) => ({ addListener: (fn: Function) => (listeners[name] = fn) });
   const created: any[] = [];
+  const messages: string[] = [];
+  const badge = { text: "" };
   let nextId = 100;
   let failures = 0;
   const chrome = {
@@ -67,13 +70,22 @@ function startBrowser({
       onMessageExternal: event("external"),
       onConnectExternal: event("connect")
     },
-    action: { setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {} },
+    action: {
+      setBadgeText: async ({ text }: any) => {
+        badge.text = text;
+      },
+      setBadgeBackgroundColor: async () => {}
+    },
+    system: { display: { onDisplayChanged: event("display"), getInfo: async () => [...displays] } },
     tabs: {
       onUpdated: event("tabUpdated"),
       onActivated: event("tabActivated"),
       onRemoved: event("tabRemoved"),
       query: async () => [...tabs],
-      sendMessage: async () => ({ status: 200 }),
+      sendMessage: async (_: number, { action }: any) => {
+        messages.push(action);
+        return { status: 200 };
+      },
       create: async (tab: any) => {
         await later();
         tabs.push(tab);
@@ -83,6 +95,12 @@ function startBrowser({
       onRemoved: event("windowRemoved"),
       onBoundsChanged: event("bounds"),
       getAll: async () => [{ id: 1, type: "normal", tabs: [] }, ...windows],
+      get: async (id: number) => ({ ...windows.find(w => w.id === id) }),
+      update: async (id: number, changes: any) =>
+        Object.assign(
+          windows.find(w => w.id === id),
+          changes
+        ),
       create: async (config: any) => {
         const { url } = config;
         await later();
@@ -127,6 +145,10 @@ function startBrowser({
     tabs,
     created,
     listeners,
+    messages,
+    badge,
+    displays,
+    send: (action: string) => new Promise<any>(resolve => listeners.message({ action }, {}, resolve)),
     failNext: (count: number) => (failures = count),
     project: (index?: number) =>
       new Promise<any>(resolve =>
@@ -249,6 +271,112 @@ describe("projection windows", () => {
     const restarted = startBrowser({ sync: enabled(), local: updated.local });
     await restarted.project(1);
     expect(restarted.created[0]).toMatchObject(bounds);
+  });
+});
+
+describe("screens changed message", () => {
+  const laptop = { id: "1", bounds: { left: 0, top: 0, width: 1000, height: 800 } };
+  const external = { id: "2", bounds: { left: 1000, top: 0, width: 1000, height: 800 } };
+  const onLaptop = { left: 100, top: 100, width: 500, height: 400, state: "normal" };
+  const onExternal = { ...onLaptop, left: 1100 };
+
+  // window saved on the external screen, now on the laptop, where only the laptop is connected
+  async function start() {
+    const browser = startBrowser({
+      sync: enabled(),
+      local: { savedWindowPositions: { savedAt: 1, projectorWindow: onExternal }, projectorWindow: onLaptop },
+      windows: [{ ...popup(7, 1), ...onLaptop }],
+      displays: [laptop]
+    });
+    return browser;
+  }
+
+  type Browser = ReturnType<typeof startBrowser>;
+
+  async function setDisplays(browser: Browser, ...displays: any[]) {
+    browser.displays.splice(0, browser.displays.length, ...displays);
+    browser.listeners.display();
+    await settle();
+  }
+
+  async function reconnect(browser: Browser) {
+    await setDisplays(browser, laptop);
+    await setDisplays(browser, laptop, external);
+  }
+
+  const shown = (browser: Browser) => browser.messages.filter(m => m === "displayReconnected").length;
+
+  it("is shown at each connection while it is ignored", async () => {
+    const browser = await start();
+    await setDisplays(browser, laptop, external);
+    expect(shown(browser)).toBe(1);
+    await reconnect(browser);
+    expect(shown(browser)).toBe(2);
+  });
+
+  it("is shown when a screen is disconnected or its resolution changes", async () => {
+    const browser = await start();
+    const third = { id: "3", bounds: { left: 2000, top: 0, width: 1000, height: 800 } };
+    await setDisplays(browser, laptop, external, third);
+    await setDisplays(browser, laptop, external);
+    expect(shown(browser)).toBe(2);
+    await setDisplays(browser, { ...laptop, bounds: { ...laptop.bounds, height: 700 } }, external);
+    expect(shown(browser)).toBe(3);
+  });
+
+  it("is shown again after 'x' when a new resolution moves the window", async () => {
+    const browser = await start();
+    await setDisplays(browser, laptop, external);
+    await browser.send("dismissRestorePositions");
+    Object.assign(browser.windows[0], { left: 50, width: 400 });
+    await setDisplays(browser, { ...laptop, bounds: { ...laptop.bounds, width: 800 } }, external);
+    expect(shown(browser)).toBe(2);
+  });
+
+  it("is not shown when there is nothing to restore", async () => {
+    const browser = await start();
+    await setDisplays(browser, laptop); // the saved screen is not connected
+    Object.assign(browser.windows[0], onExternal);
+    await setDisplays(browser, laptop, external); // already at the saved position
+    expect(shown(browser)).toBe(0);
+    expect(browser.badge.text).toBe("");
+  });
+
+  it("is not shown again for the same positions after 'x', also when the service worker restarts", async () => {
+    const browser = await start();
+    await setDisplays(browser, laptop, external);
+    expect((await browser.send("dismissRestorePositions")).status).toBe(200);
+    expect(browser.messages).toContain("hideDisplayReconnected");
+    await reconnect(browser);
+    expect(shown(browser)).toBe(1);
+    expect(browser.badge.text).toBe("↺");
+
+    const { sync, local, session, windows } = browser;
+    const restarted = startBrowser({ sync, local, session, windows, displays: [laptop] });
+    await reconnect(restarted);
+    expect(shown(restarted)).toBe(0);
+    expect(restarted.badge.text).toBe("↺");
+  });
+
+  it.each([
+    ["the window is moved", (b: Browser) => Object.assign(b.windows[0], { left: 300 })],
+    ["the saved position is changed", (b: Browser) => (b.local.savedWindowPositions.projectorWindow.left = 1300)]
+  ])("is shown again after 'x' when %s", async (_, change) => {
+    const browser = await start();
+    await setDisplays(browser, laptop, external);
+    await browser.send("dismissRestorePositions");
+    change(browser);
+    await reconnect(browser);
+    expect(shown(browser)).toBe(2);
+  });
+
+  it.each(["saveWindowPositions", "restoreWindowPositions"])("forgets the 'x' after %s", async action => {
+    const browser = await start();
+    await setDisplays(browser, laptop, external);
+    await browser.send("dismissRestorePositions");
+    expect(browser.session.dismissedRestore).toBeDefined();
+    expect((await browser.send(action)).status).toBe(200);
+    expect(browser.session.dismissedRestore).toBeUndefined();
   });
 });
 

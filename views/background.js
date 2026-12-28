@@ -91,9 +91,37 @@ chrome.runtime.onInstalled.addListener(() => {
   initSavedPositions();
 });
 
-// an external screen was (re)connected / disconnected
+// a screen was (re)connected / disconnected, or its resolution / arrangement changed
 if (chrome.system && chrome.system.display) {
   chrome.system.display.onDisplayChanged.addListener(debounce(onDisplayChanged, 1500));
+}
+
+// current and saved position of each projection window
+async function getPositionsSnapshot() {
+  const saved = await initSavedPositions();
+  const snapshot = {};
+  for (const key of projectorWindows) {
+    snapshot[key] = { current: await getCurrentBounds(key), saved: pickWindowBounds(saved[key]) };
+  }
+  return snapshot;
+}
+
+// 'x' on the page message: don't ask again while the current and saved positions stay the same
+async function dismissRestorePositions() {
+  await chrome.storage.session.set({ dismissedRestore: await getPositionsSnapshot() });
+  // the message can be visible in more Chrome windows
+  await notifyAllWindows({ action: "hideDisplayReconnected" });
+}
+
+async function isRestoreDismissed() {
+  const { dismissedRestore } = await chrome.storage.session.get("dismissedRestore");
+  if (!dismissedRestore) {
+    return false;
+  }
+  const snapshot = await getPositionsSnapshot();
+  return projectorWindows.every(key =>
+    ["current", "saved"].every(type => !windowBoundsDiffer(snapshot[key][type], dismissedRestore[key][type]))
+  );
 }
 
 async function onDisplayChanged() {
@@ -102,7 +130,9 @@ async function onDisplayChanged() {
     await chrome.storage.session.set({ displayReconnected: true });
     await chrome.action.setBadgeBackgroundColor({ color: "#2ca9bc" });
     await chrome.action.setBadgeText({ text: "↺" });
-    await notifyAllWindows({ action: "displayReconnected" });
+    if (!(await isRestoreDismissed())) {
+      await notifyAllWindows({ action: "displayReconnected" });
+    }
   } else {
     await clearReconnectedBadge();
   }
@@ -229,6 +259,7 @@ async function saveWindowPositions() {
   }
   await localDataReady;
   await chrome.storage.local.set({ [savedPositionsKey]: saved });
+  await chrome.storage.session.remove("dismissedRestore");
   await clearReconnectedBadge();
 }
 
@@ -318,6 +349,7 @@ async function restoreWindowPositions() {
       }
     }
   }
+  await chrome.storage.session.remove("dismissedRestore");
   await clearReconnectedBadge();
 }
 
@@ -385,6 +417,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     case "restoreWindowPositions": {
       restoreWindowPositions().then(
+        () => sendResponse({ status: 200 }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
+      return true;
+    }
+    case "dismissRestorePositions": {
+      dismissRestorePositions().then(
         () => sendResponse({ status: 200 }),
         error => sendResponse({ status: 500, error: error.message })
       );
