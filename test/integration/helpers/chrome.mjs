@@ -16,11 +16,15 @@ const CHROME = [
 
 export const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function startChrome(name) {
+/**
+ * @param {string} name - prefix of the temporary profile
+ * @param {{ profileDir?: string, args?: string[] }} [options] - profileDir: a profile that is kept (not temporary)
+ */
+export async function startChrome(name, { profileDir, args = [] } = {}) {
   if (!CHROME) {
     throw new Error("Chrome not found, set CHROME_PATH");
   }
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
+  const profile = profileDir || fs.mkdtempSync(path.join(os.tmpdir(), `${name}-`));
   const chrome = spawn(
     CHROME,
     [
@@ -29,6 +33,7 @@ export async function startChrome(name) {
       "--enable-unsafe-extension-debugging",
       "--no-first-run",
       "--no-default-browser-check",
+      ...args,
       "about:blank"
     ],
     { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] }
@@ -116,7 +121,9 @@ export async function startChrome(name) {
       await send("Browser.close").catch(() => {});
       await sleep(1000);
       chrome.kill();
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      if (!profileDir) {
+        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      }
     }
   };
 }

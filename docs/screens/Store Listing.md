@@ -37,3 +37,17 @@ GETTING STARTED:
 💡 PRO TIP: Use the in-app Help menu (❔) for the latest shortcuts, features, and tips!
 
 For detailed documentation and advanced features, visit: https://github.com/nmatei/chrome-bible-utilities
+
+## Graphic assets
+
+From [store/](store/), generated with `npm run demo`:
+
+- **Screenshots** (1280x800, maximum 5), in this order:
+  1. `primary.jpg`
+  2. `parallel.jpg`
+  3. `live-text.jpg`
+  4. `displays.jpg`
+  5. `settings.jpg`
+- **Small promo tile** (440x280): `parallel-small.jpg`
+- **Marquee promo tile** (1400x560): `marquee.jpg`
+- **YouTube video URL**: upload [demo.mp4](../demo/demo.mp4) to YouTube, then paste its url

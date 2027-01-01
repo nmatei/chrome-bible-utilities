@@ -84,7 +84,8 @@ chrome.tabs.sendMessage(tab.id, message);
 - `views/common/`: Shared utilities and components
 - `views/bibles/`: Bible.com specific selectors and mappings
 - `test/`: Unit and integration tests
-- `docs/`: Documentation; `docs/screens/` has the images for the README and the Chrome Web Store, and the store description (`Store Listing.md`)
+- `docs/`: Documentation; `docs/screens/` has the GIFs for the README, the images for the Chrome Web Store (`store/`) and the store description (`Store Listing.md`); `docs/demo/` has the YouTube video
+- `scripts/demo/`: generates those images, the GIFs and the YouTube video (`npm run demo`)
 
 ### Important Files
 
@@ -279,6 +280,10 @@ To project a long passage in blocks: open the chapter, type `1-4` + `Shift + Ent
 npm install
 # Load unpacked extension in Chrome developer mode
 ```
+
+### Images, GIFs and video
+
+`npm run demo` regenerates them with the real extension, after a visible UI change (`-- images`, `gifs`, `video` or a scene name for only a part). Scenes are defined in `scripts/demo/scenes.mjs`, details in `docs/screens/README.md`. Never edit the generated files by hand.
 
 ### Production Build
 

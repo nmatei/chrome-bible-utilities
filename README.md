@@ -45,7 +45,7 @@ or in **2 different languages**.
   - [x] `ESC` to show **blank page** (hide all selected verses)
   - [x] `F11` to enter/exit **fullscreen** projector window (first focus it)
 - [x] 💬 **Project "live text"** (fast and simple slide)
-  - [x] input any text to be projected ([Markdown](https://github.com/markedjs/marked) format)
+  - [x] input any text to be projected, **formatted** from the toolbar or while typing (`#`, `-`, `1.`, `[ ]` + space)
   - [x] `CTRL + Enter` to project live text (inside title or textarea)
   - [x] `iframe: https://...` (as the only text) to project an **external web page** (full size) - see [updateFrame](#updateframe--project-an-external-web-page) for security notes
     - [x] or paste the whole `<iframe ...>` **embed code** - only its `src` url is used
@@ -88,21 +88,29 @@ Check [release-notes.md](release-notes.md) changelog
 
 ## 🎞 Results
 
-**1️⃣ Primary** View + projected
+**🔤 Project verses** — click, arrows, multi select
 
-![Primary](docs/screens/primary.jpg)
+![Click on verse numbers and use the arrows to project verses](docs/screens/verses.gif)
 
-**2️⃣ Parallel** View + projected
+**📌 Pin verses** — prepare the references, project them fast
 
-![Parallel](docs/screens/parallel.jpg)
+![Add a reference to the pinned list and project it](docs/screens/pins.gif)
 
-**💬 Actions**
+**2️⃣ Parallel** — two languages, different on each screen
 
-![Actions](docs/screens/actions.jpg)
+![Parallel verses in two projection windows](docs/screens/parallel.gif)
 
-**🛠 Settings**
+**💬 Live Text** — project any formatted text
 
-![Actions](docs/screens/settings.jpg)
+![Write a formatted text and project it](docs/screens/live-text.gif)
+
+**🖥 Displays** — arrange the windows on your screens, save profiles
+
+![Move a projection window on the map of the screens and save a profile](docs/screens/displays.gif)
+
+**🛠 Settings** — Slide Master
+
+![Slide Master settings and the projected slide](docs/screens/store/settings.jpg)
 
 ## 👋 Support my Work
 

@@ -13,6 +13,7 @@
     "check-selectors": "node scripts/check-selectors.mjs",
     "update-test-books": "node scripts/update-test-books.mjs",
     "test-integration": "node scripts/run-integration-tests.mjs",
+    "demo": "node scripts/demo/index.mjs",
     "test-pins": "node test/integration/pin-references.mjs",
     "test-window-positions": "node test/integration/window-positions.mjs",
     "start": "browser-sync start --server --directory --no-ui --files '**/*'",
