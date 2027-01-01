@@ -88,6 +88,8 @@ Check [release-notes.md](release-notes.md) changelog
 
 ## 🎞 Results
 
+🎬 **Watch the demo** (1 min): [youtu.be/DynE062cK5s](https://youtu.be/DynE062cK5s)
+
 **🔤 Project verses** — click, arrows, multi select
 
 ![Click on verse numbers and use the arrows to project verses](docs/screens/verses.gif)

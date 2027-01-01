@@ -50,4 +50,4 @@ From [store/](store/), generated with `npm run demo`:
   5. `settings.jpg`
 - **Small promo tile** (440x280): `parallel-small.jpg`
 - **Marquee promo tile** (1400x560): `marquee.jpg`
-- **YouTube video URL**: upload [demo.mp4](../demo/demo.mp4) to YouTube, then paste its url
+- **YouTube video URL**: https://www.youtube.com/watch?v=DynE062cK5s (uploaded from [demo.mp4](../demo/demo.mp4); YouTube can't replace the file of a video, a new upload has a new url: change it here and in the [README](../../README.md))
