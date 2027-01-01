@@ -280,10 +280,6 @@ export async function openDemoBrowser() {
       hide();
       setInterval(hide, 500);
     `);
-    if (savedPage) {
-      // duplicate version button, hidden on wide screens, but counted by getVersionsName()
-      await inBible(`$$(versionsNameSelector).filter(el => !el.getClientRects().length).forEach(el => el.remove());`);
-    }
     await sleep(2500); // names of the books
   }
 

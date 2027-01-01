@@ -1,6 +1,9 @@
 function getVersionsName() {
   // the reader settings button matches too, but holds only an icon => drop the empty ones
+  // in parallel view there is one more button with the primary version, hidden on wide screens (bible.com shows it
+  //   only on phones): innerText has its text even when it is not displayed
   return $$(versionsNameSelector)
+    .filter(e => e.getClientRects().length)
     .map(e => e.innerText.trim())
     .filter(Boolean)
     .slice(0, 2);

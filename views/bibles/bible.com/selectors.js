@@ -11,7 +11,12 @@ let verseContentSelector = '[class*="_content"]';
 let primaryViewSelector = '[class*="_chapter"]';
 let parallelViewSelector = '.md\\:block [class*="_yv-bible-text"]';
 let notesSelector = '[class*="_note"]';
-const versionsNameSelector = '.z-docked [id^="headlessui-popover-button"] div';
+// the version buttons were headlessui popovers, since 2027-01 they open a dialog (the chapter picker too, but it has
+//   the "B" shortcut). Also matches buttons that are not displayed, see getVersionsName()
+const versionsNameSelector = [
+  '.z-docked [id^="headlessui-popover-button"] div',
+  'button[aria-haspopup="dialog"]:not([aria-keyshortcuts]) > span'
+].join(", ");
 
 const defaultVerseSelectors = {
   verse: verseSelectorMatch,
