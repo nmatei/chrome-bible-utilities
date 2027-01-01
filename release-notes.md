@@ -9,7 +9,11 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 <a href="https://paypal.me/mateinick" target="_blank"><img src="https://img.shields.io/badge/PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="PayPal" height="26"></a>
 <a href="https://github.com/sponsors/nmatei" target="_blank"><img src="https://img.shields.io/badge/Github_Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="GitHub Sponsors" height="26"></a>
 
-## 2.26.0 (soon)
+## 2.27.0 (soon)
+
+- [ ] 🎁 We don't know yet what comes next :) — have an idea? [Tell us](https://github.com/nmatei/chrome-bible-utilities/issues)
+
+## 2.26.0 (2027-01-02)
 
 - [x] 🖥 **Up to 5 projection windows** (eg. projector, stage TV, live stream), each with its own **name**, icon, verses (primary / parallel) and slide — the name is shown in the popup, on bible.com and in the title of the window
 - [x] 🖥 **Displays** — a new page (extension icon or Settings on bible.com) with the **map of your screens**: drag each projection window where you want it, or select its screen and Fullscreen / Maximized / Window; **Identify** shows the number of each screen on it
