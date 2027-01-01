@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: Use when adding or updating entries in release-notes.md for this Chrome extension — "add next release notes", "add current changes to release notes", "prepare the next version". Covers how the version in package.json/manifest.json relates to the top section, how to turn commits and working-tree changes into user-facing bullets, and when to also touch screens/Store Listing.md.
+description: Use when adding or updating entries in release-notes.md for this Chrome extension — "add next release notes", "add current changes to release notes", "prepare the next version". Covers how the version in package.json/manifest.json relates to the top section, how to turn commits and working-tree changes into user-facing bullets, and when to also touch docs/screens/Store Listing.md.
 ---
 
 # Release notes
@@ -77,7 +77,7 @@ Conventions used throughout the file:
 
 ## Also update the Store Listing?
 
-`screens/Store Listing.md` is the Chrome Web Store copy. Update it **only for notable new
+`docs/screens/Store Listing.md` is the Chrome Web Store copy. Update it **only for notable new
 features** (a new button, a new mode) — not for bug fixes. Add or adjust a `•` line in the
 feature list, and the getting-started steps if the flow changed.
 
@@ -86,5 +86,5 @@ feature list, and the getting-started steps if the flow changed.
 1. Compare `package.json` version with the top `## ` heading in `release-notes.md`.
 2. Add `## X.Y.Z (soon)` (or extend the matching section).
 3. Turn commits + working-tree diff into user-facing `- [x] <emoji> …` bullets.
-4. For notable features, update `screens/Store Listing.md` too.
+4. For notable features, update `docs/screens/Store Listing.md` too.
 5. Leave version files alone — `yarn v` / `npm run deploy` bumps them.
