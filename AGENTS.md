@@ -84,6 +84,7 @@ chrome.tabs.sendMessage(tab.id, message);
 - `views/common/`: Shared utilities and components
 - `views/bibles/`: Bible.com specific selectors and mappings
 - `test/`: Unit and integration tests
+- `docs/`: Documentation; `docs/screens/` has the images for the README and the Chrome Web Store, and the store description (`Store Listing.md`)
 
 ### Important Files
 

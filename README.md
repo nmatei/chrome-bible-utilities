@@ -90,19 +90,19 @@ Check [release-notes.md](release-notes.md) changelog
 
 **1️⃣ Primary** View + projected
 
-![Primary](screens/primary.jpg)
+![Primary](docs/screens/primary.jpg)
 
 **2️⃣ Parallel** View + projected
 
-![Parallel](screens/parallel.jpg)
+![Parallel](docs/screens/parallel.jpg)
 
 **💬 Actions**
 
-![Actions](screens/actions.jpg)
+![Actions](docs/screens/actions.jpg)
 
 **🛠 Settings**
 
-![Actions](screens/settings.jpg)
+![Actions](docs/screens/settings.jpg)
 
 ## 👋 Support my Work
 
@@ -238,4 +238,4 @@ If you want to try the latest versions before they are released, or to change co
 
 [bit.ly/project-bible](https://bit.ly/project-bible)
 
-![bit.ly_project-bible](screens/bit.ly_project-bible.jpg)
+![bit.ly_project-bible](docs/screens/bit.ly_project-bible.jpg)
