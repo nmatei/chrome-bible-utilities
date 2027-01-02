@@ -63,7 +63,12 @@ function startBrowser({
   let nextId = 100;
   let failures = 0;
   const chrome = {
-    storage: { sync: storageArea(sync), session: storageArea(session), local: storageArea(local) },
+    storage: {
+      sync: storageArea(sync),
+      session: storageArea(session),
+      local: storageArea(local),
+      onChanged: event("storage")
+    },
     runtime: {
       getURL: (path: string) => `chrome-extension://id/${path}`,
       onStartup: event("startup"),
@@ -153,6 +158,8 @@ function startBrowser({
     displays,
     send: (action: string, payload?: any) =>
       new Promise<any>(resolve => listeners.message({ action, payload }, {}, resolve)),
+    external: (action: string, payload?: any) =>
+      new Promise<any>(resolve => listeners.external({ action, payload }, {}, resolve)),
     failNext: (count: number) => (failures = count),
     project: (index?: number) =>
       new Promise<any>(resolve =>
@@ -442,6 +449,84 @@ describe("5 windows", () => {
       action: "windowRemoved",
       payload: expect.objectContaining({ index: 3, keepSelection: true })
     });
+  });
+});
+
+describe("external API", () => {
+  const windows = () => [
+    { index: 1, name: "Projector", icon: "tv", display: 3 },
+    { index: 2, display: 0 },
+    { index: 3, display: 1 }
+  ];
+  const start = () => startBrowser({ local: { displayWindows: windows() }, windows: [popup(7, 1)], tabs: [] });
+  const updated = ({ payloads }: any) =>
+    payloads.filter((p: any) => p.action === "updateText").map((p: any) => p.payload.index);
+
+  it("getWindows: only reads, nothing is opened or saved", async () => {
+    const browser = start();
+    await settle();
+    const session = { ...browser.session };
+    expect(await browser.external("getWindows")).toEqual({
+      status: 200,
+      windows: [
+        { index: 1, name: "Projector", icon: "tv", enabled: true, open: true },
+        { index: 2, name: "Window 2", icon: "projector", enabled: false, open: false },
+        { index: 3, name: "Window 3", icon: "projector", enabled: true, open: false }
+      ]
+    });
+    await settle();
+    expect(browser.created).toEqual([]);
+    expect(browser.tabs).toEqual([]);
+    expect(browser.session).toEqual(session);
+  });
+
+  it("indexes: only those windows, the others are updated also when one is disabled", async () => {
+    const browser = start();
+    expect((await browser.external("updateText", { text: "x", indexes: [3, 3] })).status).toBe(200);
+    expect(updated(browser)).toEqual([3]);
+    expect((await browser.external("updateText", { text: "x", indexes: [2, 1] })).status).toBe(404);
+    expect(updated(browser)).toEqual([3, 1]);
+    expect((await browser.external("updateText", { text: "x", index: 1, indexes: [1] })).status).toBe(400);
+    expect(updated(browser)).toEqual([3, 1]);
+  });
+
+  it("projectVerses skips the disabled windows, 404 when all are disabled", async () => {
+    const browser = start();
+    browser.tabs.push(bibleTab);
+    const reference = "JHN 3:16";
+    expect((await browser.external("projectVerses", { reference, indexes: [2, 3] })).status).toBe(200);
+    expect(browser.payloads[0].payload.indexes).toEqual([3]);
+    expect((await browser.external("projectVerses", { reference, indexes: [2] })).status).toBe(404);
+    expect((await browser.external("projectVerses", { reference, index: 2 })).status).toBe(404);
+    expect((await browser.external("projectVerses", { reference })).status).toBe(200);
+    expect(browser.payloads).toHaveLength(2);
+    expect(browser.payloads[1].payload.indexes).toBeUndefined();
+  });
+
+  it("sends the windows to the connected extensions only when they changed", async () => {
+    const browser = start();
+    const received: any[] = [];
+    browser.listeners.connect({
+      postMessage: (message: any) => received.push(message),
+      onDisconnect: { addListener() {} }
+    });
+    await settle();
+    browser.listeners.storage({ displayWindows: {} }, "local");
+    await settle();
+    expect(received).toEqual([]);
+
+    browser.local.displayWindows[2].name = "Stage";
+    browser.listeners.storage({ displayWindows: {} }, "local");
+    await settle();
+    expect(received).toHaveLength(1);
+    expect(received[0].action).toBe("windows");
+    expect(received[0].payload[2].name).toBe("Stage");
+
+    browser.windows.splice(0, 1);
+    browser.listeners.windowRemoved(7);
+    await settle();
+    expect(received).toHaveLength(2);
+    expect(received[1].payload[0].open).toBe(false);
   });
 });
 

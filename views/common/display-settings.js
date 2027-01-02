@@ -156,6 +156,43 @@ function getWindowName(win) {
 }
 
 /**
+ * The windows as other extensions see them (external API: getWindows, "windows" message)
+ * @param {Object[]} windows
+ * @param {number[]} openIndexes - the projection windows open now
+ * @returns {{ index: number, name: string, icon: string, enabled: boolean, open: boolean }[]}
+ */
+function describeWindows(windows, openIndexes) {
+  return windows.map(win => ({
+    index: win.index,
+    name: getWindowName(win),
+    icon: win.icon,
+    enabled: win.display !== 0,
+    open: openIndexes.includes(win.index)
+  }));
+}
+
+/**
+ * The windows an external request is limited to (index: 1 or indexes: [1, 3])
+ * @returns {{ indexes?: number[], error?: string }} indexes: without duplicates, missing = all enabled windows
+ */
+function getRequestedWindows({ index, indexes }) {
+  const hasIndex = typeof index !== "undefined";
+  if (typeof indexes === "undefined") {
+    if (hasIndex && !isWindowIndex(index)) {
+      return { error: `Invalid index. Use 1 to ${MAX_WINDOWS} (or omit it for all enabled windows)` };
+    }
+    return hasIndex ? { indexes: [index] } : {};
+  }
+  if (hasIndex) {
+    return { error: "Use index or indexes, not both" };
+  }
+  if (!Array.isArray(indexes) || !indexes.length || !indexes.every(isWindowIndex)) {
+    return { error: `Invalid indexes. Use a list of windows from 1 to ${MAX_WINDOWS}, eg. [1, 3]` };
+  }
+  return { indexes: [...new Set(indexes)] };
+}
+
+/**
  * What each window displays, by position (index - 1): always MAX_WINDOWS values, 0 for the ones not defined
  * @returns {number[]}
  */
@@ -188,6 +225,8 @@ if (typeof module === "object" && typeof module.exports === "object") {
     createWindowsFromOldSettings,
     getFreeWindowIndex,
     getWindowName,
+    describeWindows,
+    getRequestedWindows,
     getWindowsDisplays
   };
 }

@@ -12,7 +12,13 @@ Object.assign(global as any, {
   fillNumbers: (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 });
 
-const { findExternalBook, parseExternalReference, pickVerses } = require("../../views/main/actions/external-verses");
+const {
+  findExternalBook,
+  parseExternalReference,
+  pickVerses,
+  isProjectTarget,
+  projectInWindows
+} = require("../../views/main/actions/external-verses");
 
 // Real Romanian (VDC) book cache as built by fetchVersionBooks from the bible.com API
 const books: { key: string; name: string; chapters: number }[] = require("./bible/version/bookCacheObj.ro.json");
@@ -108,5 +114,31 @@ describe("pickVerses", () => {
 
   it("returns the whole chapter when numbers is null", () => {
     expect(pickVerses(chapter, null).verses).toHaveLength(4);
+  });
+});
+
+describe("projectInWindows", () => {
+  const getTargets = () => [1, 2, 3, 4, 5].filter(isProjectTarget);
+  const wait = () => new Promise(resolve => setTimeout(resolve, 5));
+
+  it("two quick requests keep their own windows, then all are used again", async () => {
+    const seen: number[][] = [];
+    const project = async () => {
+      seen.push(getTargets());
+      await wait();
+      seen.push(getTargets());
+    };
+    await Promise.all([projectInWindows([1, 3], project), projectInWindows([2], project)]);
+    expect(seen).toEqual([[1, 3], [1, 3], [2], [2]]);
+    expect(getTargets()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("a failed request doesn't block or change the next one", async () => {
+    const failed = projectInWindows([1], async () => {
+      throw new Error("failed");
+    });
+    const next = projectInWindows(undefined, async () => getTargets());
+    await expect(failed).rejects.toThrow("failed");
+    expect(await next).toEqual([1, 2, 3, 4, 5]);
   });
 });

@@ -11,7 +11,10 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 ## 2.27.0 (soon)
 
-- [ ] 🎁 We don't know yet what comes next :) — have an idea? [Tell us](https://github.com/nmatei/chrome-bible-utilities/issues)
+- [x] 🔌 **External API** for other extensions (eg. [norless.com](https://norless.com/) songs) — see [🔌 External API](docs/external-api.md)
+  - `getWindows`: the projection windows with their **name**, icon, enabled / disabled and open / closed; connected extensions get a `windows` message when something changes
+  - `indexes` (eg. `[1, 3]`): project in **more windows at once**, the others keep their content
+  - an external page (`updateFrame`) that is already shown is **not reloaded** when it's sent again
 
 ## 2.26.0 (2027-01-02)
 
