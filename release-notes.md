@@ -11,10 +11,11 @@ for [Chrome extension to for Bible.com](README.md) by [@Matei Nicolae](https://n
 
 ## 2.27.0 (soon)
 
-- [x] 🔌 **External API** for other extensions (eg. [norless.com](https://norless.com/) songs) — see [🔌 External API](docs/external-api.md)
-  - `getWindows`: the projection windows with their **name**, icon, enabled / disabled and open / closed; connected extensions get a `windows` message when something changes
-  - `indexes` (eg. `[1, 3]`): project in **more windows at once**, the others keep their content
-  - an external page (`updateFrame`) that is already shown is **not reloaded** when it's sent again
+- [x] 🔌 **Other extensions work better with your projection windows** (eg. the one that projects songs from [norless.com](https://norless.com/)), once they use the new options — see [🔌 External API](docs/external-api.md)
+  - 🏷️ they can show your windows with their **name** and icon (eg. `Projector`, `Stage TV` instead of `Window 1`), and if they are enabled or open — always up to date when you rename, enable, open or close one (`getWindows`, `windows` message)
+  - 🎯 they can project **only in the windows they choose** (eg. a Bible reading in `1` and `3`), the other ones keep what they show (`indexes`)
+  - ⚡ a web page that is already projected is **not reloaded** when it's sent again, so it doesn't flicker or start from the beginning (`updateFrame`)
+  - 🐛 two Bible references sent quickly one after the other, for different windows, no longer end up in the wrong windows
 
 ## 2.26.0 (2027-01-02)
 
