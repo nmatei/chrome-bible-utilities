@@ -2,8 +2,34 @@
 // External API: getVerses / projectVerses (other extensions -> background.js -> this tab)
 // =======================
 
-// window index (1 or 2) an external projectVerses is limited to, 0 = all enabled windows (see printSelectedVerses)
-let externalProjectIndex = 0;
+// windows an external projectVerses is limited to (eg. [1, 3]), null = all enabled windows
+let externalProjectIndexes = null;
+let externalProjectQueue = Promise.resolve();
+
+/**
+ * Should the selected verses be projected in this window? (see printSelectedVerses)
+ */
+function isProjectTarget(index) {
+  return !externalProjectIndexes || externalProjectIndexes.includes(index);
+}
+
+/**
+ * Limit what fn projects to some windows. One at a time, so two quick requests don't mix their windows.
+ * @param {Number[]} [indexes] - missing = all enabled windows
+ * @param {Function} fn
+ */
+function projectInWindows(indexes, fn) {
+  const result = externalProjectQueue.then(async () => {
+    externalProjectIndexes = indexes || null;
+    try {
+      return await fn();
+    } finally {
+      externalProjectIndexes = null;
+    }
+  });
+  externalProjectQueue = result.catch(() => {});
+  return result;
+}
 
 /**
  * Book of a reference: a USFM key (eg. "JHN") or a (partial) localized name (eg. "Ioan", "ioan")
@@ -150,9 +176,9 @@ async function resolveExternalReference(reference, version) {
 
 /**
  * Handle "externalVerses" sent by background.js (getVerses / projectVerses from other extensions)
- * @param {{ reference, project, index, version }} payload
+ * @param {{ reference, project, indexes, version }} payload
  */
-async function onExternalVersesRequest({ reference, project, index, version } = {}) {
+async function onExternalVersesRequest({ reference, project, indexes, version } = {}) {
   const result = await resolveExternalReference(reference, project ? undefined : version);
   if (result.status !== 200) {
     return result;
@@ -166,26 +192,31 @@ async function onExternalVersesRequest({ reference, project, index, version } = 
       };
     }
     // don't wait: opening another chapter can reload the page (checkAutoProject projects it after load)
-    projectExternalReference({ ...match, range: !!match.to, index: index || 0 });
+    projectExternalReference({ ...match, range: !!match.to, indexes });
   }
   return response;
 }
 
 /**
  * Open the reference on bible.com, select & project its verses (like a pinned reference, without pinning it)
- * @param {*} match - { book, chapter, verse, to, range, index }
+ * @param {*} match - { book, chapter, verse, to, range, indexes }
  */
 async function projectExternalReference(match) {
-  externalProjectIndex = match.index || 0;
   try {
-    const { match: opened } = await openReference(match);
-    if (opened && opened.range && opened.to && isChapterLoaded(opened)) {
-      await doSelectVerses(opened.to, false, false, false, true);
-    }
+    await projectInWindows(match.indexes, async () => {
+      if (chapterLoading) {
+        // the page is about to reload for a previous request: project this one after it (checkAutoProject)
+        setAutoSelectVerse(match);
+        return;
+      }
+      getAutoSelectVerse(); // a previous request still waiting for checkAutoProject is replaced by this one
+      const { match: opened } = await openReference(match);
+      if (opened && opened.range && opened.to && isChapterLoaded(opened)) {
+        await doSelectVerses(opened.to, false, false, false, true);
+      }
+    });
   } catch (e) {
     console.warn("external reference not projected", match, e);
-  } finally {
-    externalProjectIndex = 0;
   }
 }
 
@@ -193,6 +224,8 @@ if (typeof module === "object" && typeof module.exports === "object") {
   module.exports = {
     findExternalBook,
     parseExternalReference,
-    pickVerses
+    pickVerses,
+    isProjectTarget,
+    projectInWindows
   };
 }

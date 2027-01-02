@@ -142,6 +142,7 @@ Or **support development** of this extension directly:
   - [x] example how to project songs on this extension: [github.com/unu-unu-ro/norless-improvements-extension](https://github.com/unu-unu-ro/norless-improvements-extension)
   - [x] project text/Markdown (`updateText`) or a full size **external web page** (`updateFrame`)
   - [x] get the text of a Bible reference (`getVerses`) or project it (`projectVerses`)
+  - [x] choose the windows (`index`, `indexes`) and get their names, icons and state (`getWindows`)
   - [x] hear the verses projected from bible.com (`chrome.runtime.connect`, `verse` messages)
   - [x] see [🔌 External API](docs/external-api.md)
 
@@ -163,7 +164,7 @@ await chrome.runtime.sendMessage(PROJECTOR_ID, {
 });
 ```
 
-Available actions: `help`, `updateText`, `updateFrame`, `getVerses`, `projectVerses` and the `verse` messages.
+Available actions: `help`, `updateText`, `updateFrame`, `getVerses`, `projectVerses`, `getWindows` and the `verse` / `windows` messages.
 
 📖 All the details (payloads, responses, status codes, security): **[docs/external-api.md](docs/external-api.md)**
 

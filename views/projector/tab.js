@@ -69,8 +69,15 @@ function replaceHyphensInTextNodes(element) {
 // because getSafeFrameUrl only allows https/localhost urls (never chrome-extension://)
 const FRAME_ALLOW = "autoplay; fullscreen; encrypted-media; picture-in-picture";
 
-function showFrame(url) {
+/**
+ * @param {string} url
+ * @param {boolean} keepSame - don't reload the page when the same url is already shown
+ */
+function showFrame(url, keepSame = false) {
   let frame = document.getElementById("external-frame");
+  if (keepSame && frame && frame.dataset.url === url) {
+    return;
+  }
   if (!frame) {
     frame = document.createElement("iframe");
     frame.id = "external-frame";
@@ -85,6 +92,7 @@ function showFrame(url) {
     document.body.appendChild(frame);
   }
   frame.src = url;
+  frame.dataset.url = url;
   document.body.classList.add("frame-mode");
 }
 
@@ -169,7 +177,7 @@ function updateTextEvent({ index, text, markdown, nonBreakingHyphens }, sendResp
   }
 }
 
-function updateFrameEvent({ index, url } = {}, sendResponse) {
+function updateFrameEvent({ index, url, keepSame } = {}, sendResponse) {
   if (typeof index !== "undefined" && index !== displayIndex) {
     sendResponse({ status: 201 });
     return;
@@ -187,7 +195,7 @@ function updateFrameEvent({ index, url } = {}, sendResponse) {
     });
     return;
   }
-  showFrame(safeUrl);
+  showFrame(safeUrl, keepSame);
   sendResponse({ status: 200 });
 }
 

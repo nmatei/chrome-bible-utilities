@@ -241,9 +241,9 @@ function getDisplayText({ references, versesInfo }) {
 }
 
 async function printSelectedVerses(verses) {
-  // an external projectVerses can target only one window (the others are left as they are)
-  const only = externalProjectIndex;
-  const displays = displaySettings.map((display, i) => (only && only !== i + 1 ? 0 : display));
+  // an external projectVerses can target only some windows (the others are left as they are)
+  const targets = displayWindows.filter(({ index }) => isProjectTarget(index));
+  const displays = displaySettings.map((display, i) => (isProjectTarget(i + 1) ? display : 0));
   // windows that display the same thing share the result
   const byDisplay = {};
   const getContent = display => {
@@ -256,9 +256,7 @@ async function printSelectedVerses(verses) {
     }
     return byDisplay[display];
   };
-  const contents = displayWindows
-    .filter(({ index }) => !only || only === index)
-    .map(({ index }) => ({ index, ...getContent(displays[index - 1]) }));
+  const contents = targets.map(({ index }) => ({ index, ...getContent(displays[index - 1]) }));
   if (contents.some(({ text }) => text)) {
     // create projector windows first
     await getProjectTab(displays);
@@ -867,6 +865,8 @@ function loadChapter(match, reload = false) {
     return false;
   }
   chapterLoading = true;
+  // the load was stopped (eg. by the user), this page is still used
+  setTimeout(() => (chapterLoading = false), 15000);
   if (otherChapter) {
     //console.info("loading chapter %o", url);
     window.location.assign(url);
@@ -908,17 +908,14 @@ async function checkAutoProject() {
     }
     //console.info("selecting reference after page reload", match);
     const [title] = getChapterTitles();
-    // external projectVerses (see external-verses.js): limited to one window and/or a range of verses
-    externalProjectIndex = match.index || 0;
-    let selected;
-    try {
-      selected = await waitAndSelectVerse(match, title);
-      if (selected && match.range && match.to) {
+    // external projectVerses (see external-verses.js): limited to some windows and/or a range of verses
+    const selected = await projectInWindows(match.indexes, async () => {
+      const opened = await waitAndSelectVerse(match, title);
+      if (opened && match.range && match.to) {
         await doSelectVerses(match.to, false, false, false, true);
       }
-    } finally {
-      externalProjectIndex = 0;
-    }
+      return opened;
+    });
     if (selected) {
       // select verse in pin box and scroll to it
       const links = $$('#pinned-verses-list a[data-key="open"]');

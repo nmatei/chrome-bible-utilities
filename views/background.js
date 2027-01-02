@@ -48,6 +48,7 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 chrome.windows.onRemoved.addListener(windowId => {
   // in case window is closed from 'x' button / Alt+F4
   notifyOnWindowRemoved(windowId);
+  notifyWindowsChanged();
 });
 
 chrome.tabs.onRemoved.addListener(() => {
@@ -814,15 +815,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     case "versesProjected": {
       // sent only by bible.com (this extension's content script): external updateText / updateFrame never reach here
-      request.payload.forEach(payload => {
-        externalPorts.forEach(port => {
-          try {
-            port.postMessage({ action: "verse", payload });
-          } catch (e) {
-            externalPorts.delete(port);
-          }
-        });
-      });
+      request.payload.forEach(payload => postToExternalPorts({ action: "verse", payload }));
       sendResponse({ status: 200 });
       break;
     }
@@ -853,6 +846,13 @@ chrome.runtime.onMessageExternal.addListener((request, sender, sendResponse) => 
       });
       return true;
     }
+    case "getWindows": {
+      getExternalWindows().then(
+        windows => sendResponse({ status: 200, windows }),
+        error => sendResponse({ status: 500, error: error.message })
+      );
+      return true;
+    }
     case "help": {
       sendResponse(getExternalHelp());
       break;
@@ -868,20 +868,70 @@ chrome.runtime.onMessageExternal.addListener((request, sender, sendResponse) => 
 });
 
 // Other extensions connect (chrome.runtime.connect(extensionId)) to hear the verses bible.com projects:
-//   { action: "verse", payload: { index, reference, text } } per window (see "versesProjected").
+//   { action: "verse", payload: { index, reference, text } } per window (see "versesProjected")
+// and the changes of the projection windows: { action: "windows", payload: [...] } (same list as getWindows).
 // No externally_connectable in manifest.json, so every extension may connect (and no web page).
 const externalPorts = new Set();
 chrome.runtime.onConnectExternal.addListener(port => {
+  if (!externalPorts.size) {
+    knownWindows = getExternalWindows().then(JSON.stringify, () => "");
+  }
   externalPorts.add(port);
   port.onDisconnect.addListener(() => externalPorts.delete(port));
 });
 
-const invalidIndexError = `Invalid index. Use 1 to ${MAX_WINDOWS} (or omit it for all enabled windows)`;
+function postToExternalPorts(message) {
+  externalPorts.forEach(port => {
+    try {
+      port.postMessage(message);
+    } catch (e) {
+      externalPorts.delete(port);
+    }
+  });
+}
+
+// The defined projection windows, for other extensions. Only reads: nothing is opened or saved.
+async function getExternalWindows() {
+  const [displayWindows, windows] = await Promise.all([getDisplayWindows(), chrome.windows.getAll({ populate: true })]);
+  const page = chrome.runtime.getURL(projectorPage);
+  const isOpen = ({ index }) => findExtensionWindows(windows, page, index).length > 0;
+  return describeWindows(
+    displayWindows,
+    displayWindows.filter(isOpen).map(({ index }) => index)
+  );
+}
+
+// The list the connected extensions know (Promise of JSON). Kept only in memory, like the ports:
+// when the service worker stops both are lost, and the extensions connect again.
+let knownWindows = Promise.resolve("");
+
+// Debounced: one change can save more keys (eg. switching the profile), and a window is closed
+// after its id is removed from the storage.
+const notifyWindowsChanged = debounce(async () => {
+  if (!externalPorts.size) {
+    return;
+  }
+  const before = await knownWindows;
+  const windows = await getExternalWindows();
+  const after = JSON.stringify(windows);
+  if (after !== before) {
+    knownWindows = Promise.resolve(after);
+    postToExternalPorts({ action: "windows", payload: windows });
+  }
+}, 300);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  const renamedOrEnabled = area === "local" && changes.displayWindows;
+  const openedOrClosed = area === "session" && projectorWindows.some(key => changes[key]);
+  if (renamedOrEnabled || openedOrClosed) {
+    notifyWindowsChanged();
+  }
+});
 
 async function projectExternal(action, payload) {
-  const { index } = payload;
-  if (typeof index !== "undefined" && !isWindowIndex(index)) {
-    return { status: 400, error: invalidIndexError };
+  const { indexes, error } = getRequestedWindows(payload);
+  if (error) {
+    return { status: 400, error };
   }
   if (action === "updateFrame" && payload.url && !getSafeFrameUrl(payload.url)) {
     return {
@@ -892,7 +942,7 @@ async function projectExternal(action, payload) {
 
   const displaySettings = await getDisplaySettings();
   const enabled = projectorWindows.map((_, i) => i + 1).filter(idx => displaySettings[idx - 1] !== 0);
-  const targets = index ? [index] : enabled.length ? enabled : [1];
+  const targets = indexes || (enabled.length ? enabled : [1]);
   // nothing to show (eg. remove external page) -> don't open new windows for it
   const canOpen = action === "updateText" || !!payload.url;
 
@@ -916,7 +966,8 @@ async function projectExternal(action, payload) {
       responses.push({ status: 404, error: `No tab in window ${idx}` });
       continue;
     }
-    responses.push(await sendToTab(tab.id, { action, payload: { ...payload, index: idx } }));
+    // keepSame: the page is not reloaded when it's already shown
+    responses.push(await sendToTab(tab.id, { action, payload: { ...payload, index: idx, keepSame: true } }));
   }
 
   return responses.find(r => !r || r.status !== 200) || responses[0] || { status: 200 };
@@ -925,7 +976,7 @@ async function projectExternal(action, payload) {
 // getVerses / projectVerses are resolved by the bible.com tab (books of its version, verses from the bible.com API,
 //   and for projectVerses: open the chapter, select & project the verses like a pinned reference)
 async function versesExternal(action, payload) {
-  const { reference, index, version } = payload;
+  const { reference, version } = payload;
   if (typeof reference !== "string" || !reference.trim()) {
     return {
       status: 400,
@@ -933,19 +984,29 @@ async function versesExternal(action, payload) {
     };
   }
   const project = action === "projectVerses";
+  let indexes;
   if (project) {
-    if (typeof index !== "undefined" && !isWindowIndex(index)) {
+    const requested = getRequestedWindows(payload);
+    if (requested.error) {
       return {
         status: 400,
-        error: invalidIndexError
+        error: requested.error
       };
     }
-    const displaySettings = await getDisplaySettings();
-    if (index && displaySettings[index - 1] === 0) {
-      return {
-        status: 404,
-        error: `Window ${index} is disabled in projector settings`
-      };
+    if (requested.indexes) {
+      const displaySettings = await getDisplaySettings();
+      // the disabled ones are skipped, the verses are still projected in the others
+      indexes = requested.indexes.filter(index => displaySettings[index - 1] !== 0);
+      if (!indexes.length) {
+        const disabled = requested.indexes;
+        return {
+          status: 404,
+          error:
+            disabled.length > 1
+              ? `Windows ${disabled.join(", ")} are disabled in projector settings`
+              : `Window ${disabled[0]} is disabled in projector settings`
+        };
+      }
     }
   } else if (typeof version !== "undefined" && !(parseInt(version) > 0)) {
     return {
@@ -971,7 +1032,7 @@ async function versesExternal(action, payload) {
       payload: {
         reference: reference.trim(),
         project,
-        index,
+        indexes,
         version
       }
     },
@@ -1005,6 +1066,7 @@ function getExternalHelp() {
         description: "Update the projection window content",
         payload: {
           index: "number (optional) - Window index (1 to 5). If omitted, updates all enabled windows",
+          indexes: "number[] (optional) - More windows, eg. [1, 3] (instead of index)",
           text: "string (required) - Content to display",
           markdown: "boolean (optional) - Parse text as Markdown. Supports tables, lists, checkboxes, etc.",
           nonBreakingHyphens: "boolean (optional) - Replace hyphens with non-breaking hyphens in text nodes"
@@ -1020,13 +1082,15 @@ function getExternalHelp() {
         description: "Show an external web page (full size iframe) in the projection window",
         payload: {
           index: "number (optional) - Window index (1 to 5). If omitted, updates all enabled windows",
+          indexes: "number[] (optional) - More windows, eg. [1, 3] (instead of index)",
           url: "string (required) - https:// url (or http://localhost). Empty string removes the page"
         },
         notes: [
           "The projection window is opened if it is not already (only windows enabled in projector settings)",
           "The page is cross-origin: it can't read anything from the projector window",
           "Sites that block framing (X-Frame-Options / frame-ancestors) can't be displayed",
-          "Any updateText (verse selection, ESC) replaces the external page"
+          "Any updateText (verse selection, ESC) replaces the external page",
+          "The page is not reloaded when the same url is already shown"
         ]
       },
       getVerses: {
@@ -1047,7 +1111,8 @@ function getExternalHelp() {
         description: "Open a Bible reference on bible.com and project it (only if the reference is valid)",
         payload: {
           reference: 'string (required) - eg. "John 3:16-18" or "JHN 3:16" (a verse is required)',
-          index: "number (optional) - Window index (1 to 5). If omitted, projects to all enabled windows"
+          index: "number (optional) - Window index (1 to 5). If omitted, projects to all enabled windows",
+          indexes: "number[] (optional) - More windows, eg. [1, 3] (instead of index). The disabled ones are skipped"
         },
         response: "same as getVerses (the verses of the primary version)",
         notes: [
@@ -1055,11 +1120,20 @@ function getExternalHelp() {
           "Responds when the reference is valid and the projection started",
           "Nothing is projected for an invalid reference (status 400 / 422)"
         ]
+      },
+      getWindows: {
+        description: "Get the projection windows defined by the user (nothing is opened)",
+        response: "{ status, windows: [{ index, name, icon, enabled, open }] }",
+        notes: [
+          'name: as the user sees it, eg. "Window 2" when it has no name',
+          `icon: ${WINDOW_ICONS.join(", ")}`,
+          "enabled: it displays verses (not disabled in projector settings), open: the window is open now"
+        ]
       }
     },
     connect: {
       description:
-        "chrome.runtime.connect(extensionId) to hear what bible.com projects: the port gets one message per window that changed",
+        "chrome.runtime.connect(extensionId) to hear what bible.com projects (one message per window that changed) and the changes of the projection windows",
       messages: {
         verse: {
           description:
@@ -1071,10 +1145,16 @@ function getExternalHelp() {
               'string | null - The reference in the window header as plain text, eg. "VDC Ioan 3:16-18" (null when cleared)',
             text: 'string - The verses as plain text, one verse per line, without verse numbers ("" when cleared)'
           }
+        },
+        windows: {
+          description:
+            "The projection windows changed: renamed, icon, enabled / disabled, added / removed, profile switched, opened or closed",
+          message: '{ action: "windows", payload: [{ index, name, icon, enabled, open }] }',
+          payload: "the new list, same as the windows from getWindows"
         }
       },
       notes: [
-        "The connection closes when this extension's service worker stops (eg. idle): connect again on port.onDisconnect"
+        "The connection closes when this extension's service worker stops (eg. idle): connect again on port.onDisconnect, then send getWindows for the changes missed meanwhile"
       ]
     },
     statusCodes: {

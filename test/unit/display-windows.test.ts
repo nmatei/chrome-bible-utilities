@@ -1,6 +1,8 @@
 import {
   createWindowsFromOldSettings,
+  describeWindows,
   getFreeWindowIndex,
+  getRequestedWindows,
   getSlideIndex,
   getSlidesWithIds,
   getWindowName,
@@ -91,5 +93,47 @@ describe("windows", () => {
   it("have a default name", () => {
     expect(getWindowName({ index: 2, name: "" })).toBe("Window 2");
     expect(getWindowName({ index: 2, name: "Stage" })).toBe("Stage");
+  });
+});
+
+describe("describeWindows", () => {
+  it("only the defined windows, with the name the user sees", () => {
+    const windows = normalizeDisplayWindows([
+      { index: 1, name: "Projector", icon: "tv", display: 3, slide: "s1" },
+      { index: 4, display: 1 }
+    ]);
+    expect(describeWindows(windows, [2, 4])).toEqual([
+      { index: 1, name: "Projector", icon: "tv", enabled: true, open: false },
+      { index: 2, name: "Window 2", icon: "projector", enabled: false, open: true },
+      { index: 4, name: "Window 4", icon: "projector", enabled: true, open: true }
+    ]);
+  });
+});
+
+describe("getRequestedWindows", () => {
+  it("all enabled windows when nothing is requested", () => {
+    expect(getRequestedWindows({} as any)).toEqual({});
+  });
+
+  it("one or more windows, duplicates ignored", () => {
+    expect(getRequestedWindows({ index: 2 } as any)).toEqual({ indexes: [2] });
+    expect(getRequestedWindows({ indexes: [3, 1, 3] } as any)).toEqual({ indexes: [3, 1] });
+  });
+
+  it.each([
+    [{ index: 0 }],
+    [{ index: 6 }],
+    [{ index: "1" }],
+    [{ index: null }],
+    [{ indexes: [] }],
+    [{ indexes: [1, 6] }],
+    [{ indexes: ["1"] }],
+    [{ indexes: 1 }],
+    [{ indexes: null }],
+    [{ index: 1, indexes: [1] }]
+  ])("error for %j", payload => {
+    const { indexes, error } = getRequestedWindows(payload as any);
+    expect(indexes).toBeUndefined();
+    expect(error).toEqual(expect.any(String));
   });
 });
